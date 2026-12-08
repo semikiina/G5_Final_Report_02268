@@ -1,0 +1,54 @@
+\section{Compliance rules}
+\label{app:compliance}
+% Rule tables for P4-P6. Activity names match the event logs exactly (including the "Coduct" typo in P6).
+
+\subsection{P4 -- Deploy}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+\textbf{Rule} & \textbf{Constraint} & \textbf{DCR relation} \\
+\midrule
+R1 & \act{Structural assessment} before \act{Enter structure} & condition \\
+R2 & \act{Hazmat check} before \act{Enter structure} & condition \\
+R3 & \act{Mark structure hazards} before \act{Enter structure} & condition \\
+R4 & No \act{Re-assess structure} while \act{Evacuate team} is pending & milestone \\
+R5 & \act{Demobilize team} only after \act{Mark search complete} & condition \\
+\bottomrule
+\end{tabularx}
+\caption{P4 compliance rules (FEMA US\&R Field Operations Guide).}
+\end{table}
+
+\subsection{P5 -- Shelter}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+\textbf{Rule} & \textbf{Constraint} & \textbf{DCR relation} \\
+\midrule
+R1 & \act{Request safety inspection} before \act{Activate shelter team} & condition \\
+R2 & \act{Register household} before \act{Screen health and needs} & condition \\
+R3 & \act{Screen health and needs} before \act{Assign beds and support} & condition \\
+R4 & \act{Strong aftershock} requires \act{Request re-inspection} & response \\
+R5 & \act{Close shelter} only after \act{Evacuation order lifted} & condition \\
+\bottomrule
+\end{tabularx}
+\caption{P5 compliance rules (FEMA P-785 Shelter Field Guide, ESF\,\#6).}
+\end{table}
+
+\subsection{P6 -- Recover}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+\textbf{Rule} & \textbf{Constraint} & \textbf{DCR relation} \\
+\midrule
+R1 & \act{Verify applicant identity} before \act{Determine applicant eligibility} & condition \\
+R2 & \act{Coduct on-site inspection} before \act{Determine applicant eligibility} & condition \\
+R3 & \act{Inform applicant about eligibility} before \act{Disburse assistance} & condition \\
+R4 & \act{Appeal decision} only possible after \act{Inform applicant about ineligibility} & include (starts excluded) \\
+R5 & \act{Receive appeal} requires \act{Re-assess application for assistance} & response \\
+\bottomrule
+\end{tabularx}
+\caption{P6 compliance rules (FEMA Individual Assistance guidance).}
+\end{table}

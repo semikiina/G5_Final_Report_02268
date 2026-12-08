@@ -1,0 +1,28 @@
+\section{Implementation and interaction between processes and events}
+\label{sec:impl}
+% Target length: ~2 pages. Two implementations: P2 (Siddhi Studio + Camunda) and P4 (Siddhi CEP + Flask + dcrgraphs.net).
+
+\subsection{P2 Report: Siddhi Studio and Camunda}
+\todo{Architecture and flow: an incident report arrives $\rightarrow$ Siddhi zone and duplicate check $\rightarrow$
+Camunda registers or merges $\rightarrow$ the cluster creates a "Review cluster and escalate area" task in the Camunda Tasklist.
+Message correlation key. Replay result: R-001 registered, R-002 merged into R-001, R-003 rejected.}
+
+\subsection{P4 Deploy: Siddhi CEP, Flask and dcrgraphs.net}
+\todo{Architecture figure: USGS live feed $\rightarrow$ PDL adapter $\rightarrow$ Siddhi agent $\rightarrow$
+Deploy service (Flask) $\leftrightarrow$ dcrgraphs.net (holds the DCR model). Responders report their steps via Postman.}
+
+% \begin{figure}[H]
+%   \centering
+%   \includegraphics[width=\textwidth]{p4_architecture.png}
+%   \caption{P4 implementation architecture.}
+%   \label{fig:p4arch}
+% \end{figure}
+
+\paragraph{End-to-end example.}
+\todo{A team enters a building $\rightarrow$ the Flask service tells Siddhi the building now has a team on site
+$\rightarrow$ USGS reports a nearby quake $\rightarrow$ Siddhi raises \act{Aftershock} $\rightarrow$ Flask executes it
+in dcrgraphs.net $\rightarrow$ \act{Evacuate team} is pending and \act{Enter structure} is blocked until
+\act{Re-assess structure} and \act{Resume operations} are executed.}
+
+\subsection{Screencast}
+\todo{One line on what the screencast (link on page 1) shows.}

@@ -1,0 +1,61 @@
+\section{Events}
+\label{sec:events}
+% Target length: ~2 pages
+
+\subsection{Event sources}
+\label{sec:sources}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+\textbf{Source} & \textbf{Events / data} & \textbf{Used by} \\
+\midrule
+USGS Earthquake API & Live seismic events (GeoJSON); historical archive to replay a quake & P1, P4 \\
+PDL adapter & Translates USGS messages into one simple event format & CEP \\
+OpenFEMA API & Disaster declarations and assistance data & P3, P6 \\
+Postman (test) & Fake earthquakes, incident reports and responder steps for testing & P2, P4 \\
+\bottomrule
+\end{tabularx}
+\caption{Event sources.}
+\label{tab:sources}
+\end{table}
+
+\todo{Describe how each source is accessed (polling vs.\ streaming, frequency) and how the replay works for the demo.}
+
+\subsection{Event processing}
+\label{sec:processing}
+Event processing is implemented in Siddhi.
+\todo{Short description of the setup.}
+
+\paragraph{CEP agent types used.}
+\todo{Briefly map each agent type to its use: \emph{Split}, \emph{Filter}, \emph{Duplicate}, \emph{Derive}, \emph{Group}.}
+
+\paragraph{P2 -- duplicate and cluster detection (Siddhi Studio).}
+\todo{Zone filter (out-of-zone reports are rejected), duplicate matching (register new vs.\ merge into existing incident),
+report clusters $\rightarrow$ "review cluster and escalate area" task. Use the R-001/R-002/R-003 replay as the example.}
+
+\paragraph{P4 -- aftershock near a rescue team (Siddhi CEP).}
+The agent remembers which buildings have a team on site. For each incoming quake it checks:
+is it close enough, strong enough, and after the team arrived? If all hold, it raises a single
+\act{Aftershock} alert to the Deploy service.
+\todo{Thresholds (distance, magnitude) and the Siddhi query.}
+
+\paragraph{Events in/out per process.}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+\textbf{Process} & \textbf{In} & \textbf{Out} \\
+\midrule
+P1 Detect  & Earthquake recorded $\rightarrow$ CEP: significant quake & Alert issued \\
+P2 Report  & Incident report; duplicate check (CEP) & Incident registered $\rightarrow$ CEP; area escalated $\rightarrow$ Assess \\
+P3 Assess  & Severity proposed; incident registered; area escalated & Severity confirmed; deployment request $\rightarrow$ Deploy \\
+P4 Deploy  & Aftershock; building instability & Team entered building $\rightarrow$ CEP watches it \\
+P5 Shelter & Impact assessment; strong aftershock & \todo{} \\
+P6 Recover & Disaster declaration & Assistance disbursed; appeal decision \\
+\bottomrule
+\end{tabularx}
+\caption{Incoming and outgoing events per process (as in the final presentation).}
+\label{tab:inout}
+\end{table}
