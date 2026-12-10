@@ -8,18 +8,24 @@
 \label{sec:identification}
 
 \paragraph{Process landscape.}
-\Cref{fig:landscape} shows the landscape, structured as event sources, core processes and support processes.
-\todo{One paragraph walking left to right: detection $\rightarrow$ reporting $\rightarrow$ assessment, after which
-Deployment and Shelter run in parallel, ending in Damage Assessment \& IA claims.}
+\Cref{fig:landscape} shows the six core processes in our model of earthquake response and recovery. P1 Detect
+identifies significant seismic events and supports rapid notification. P2 Report turns incoming damage reports
+into registered incidents and escalates areas when reports indicate a cluster. P3 Assess uses those reports,
+sensor data and, when needed, field reconnaissance to establish an assessed severity. The resulting assessment
+can inform two parallel response processes: P4 Deploy coordinates search and rescue, and P5 Shelter coordinates
+evacuation and victim support. P6 Recover covers damage assessment and Individual Assistance claims.
+The landscape shows the main handoffs at a high level. USGS and OpenFEMA supply external data, while personnel,
+logistics, information, communications and IT, finance, and CEP support the core processes.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{process_landscape.png}
-  \caption{Process landscape of FEMA's earthquake response.}
+  \caption{Project process landscape for earthquake response and recovery.}
   \label{fig:landscape}
 \end{figure}
 
 \paragraph{Stakeholders.}
+\Cref{tab:stakeholders} identifies the decision makers, operational roles and data providers across the six processes.
 \begin{table}[H]
 \centering\small
 \begin{tabularx}{\textwidth}{@{}lX@{}}
@@ -28,7 +34,7 @@ Deployment and Shelter run in parallel, ending in Damage Assessment \& IA claims
 \midrule
 FEMA Operations / EOC & Activates task forces, coordinates mass care, demobilises resources \\
 Incident coordinator & Reviews report clusters and escalates areas (P2) \\
-Assessment lead, state liaison & Confirm or override proposed severity (P3) \\
+Assessment lead, state liaison & The lead confirms or overrides proposed severity and consults the liaison when required (P3) \\
 US\&R Task Force (leader, structural, hazmat, rescue, medic) & Search \& rescue in damaged structures (P4) \\
 Shelter manager / mass-care staff & Register, screen and house displaced households (P5) \\
 FEMA IA case workers, inspectors, finance & Verify, inspect, decide eligibility, disburse, handle appeals (P6) \\
@@ -41,22 +47,21 @@ USGS, OpenFEMA & External event and data sources \\
 \end{table}
 
 \paragraph{Selection criteria.}
-From the six modelled processes, two were selected for implementation: \textbf{P2 Incident Reporting}
-and \textbf{P4 Deployment \& US\&R}. Criteria:
-(i) the process must react to events in real time, so it exercises the CEP;
-(ii) together they should cover both paradigms, one BPMN and one DCR;
-(iii) the FEMA rules behind them must be documented well enough to validate against;
-(iv) they must be feasible to implement within the course.
-\todo{Adjust if the group's actual reasons differ.}
+We selected \textbf{P2 Incident Reporting} and \textbf{P4 Deployment \& US\&R} for implementation.
+Both exercise event-driven behaviour in a scenario small enough to test within the course. P2 uses
+BPMN to route reports using zone and duplicate results, then starts a coordinator review when Siddhi
+detects a cluster. P4 uses DCR to constrain field work as conditions change, for example when an
+aftershock requires evacuation and reassessment. Together they illustrate two uses of CEP: informing
+a decision in a structured workflow and interrupting ongoing work when a safety condition changes.
 
 % ---------------------------------------------------------------------
 \paragraph{Choice of notation: BPMN or DCR.}
 \label{sec:notation}
 % Professor's feedback: justify why each process is BPMN or DCR.
-We applied one rule to every process: \emph{BPMN} when the work follows a predictable flow whose few variations
-can be listed up front as gateways; \emph{DCR} when many orderings are valid, activities may be interrupted or
-repeated at any time, or the next step depends on expert judgement (knowledge-intensive processes).
-Declaring the constraints is then simpler than drawing every allowed path.
+We used BPMN for processes with a predictable sequence and alternatives that can be expressed
+as gateways \cite{dumas2018fundamentals}. We used DCR where evidence or external events can arrive
+during the case and several activity orders are valid. Conditions and responses express the
+prerequisites and obligations that must hold across those orders \cite{hildebrandt2010dcr}.
 
 \begin{table}[H]
 \centering\small
@@ -66,7 +71,7 @@ Declaring the constraints is then simpler than drawing every allowed path.
 \midrule
 P1 Detect & BPMN & Automated pipeline with a fixed order: detection $\rightarrow$ threshold $\rightarrow$ impact estimate $\rightarrow$ alert decision $\rightarrow$ delivery. Its only variation (alert or not) is a single gateway. \\
 P2 Report & BPMN & Intake with a fixed order: zone check $\rightarrow$ duplicate check $\rightarrow$ register or merge. System-driven and executed in Camunda. \\
-P3 Assess & DCR & Knowledge-intensive. The lead may confirm or override the CEP proposal, an override requires justification, severity $\geq 4$ makes liaison consultation required and $\geq 3$ enables federal support, and deadlines apply. Activity order is the expert's choice. \\
+P3 Assess & DCR & The lead must weigh reports, sensor data and any requested field reconnaissance. Evidence can be reviewed as it arrives, while conditions and milestones constrain when severity can be decided. DCR also captures the obligation to justify an override and the deadlines for the decision and requested reconnaissance. See \cref{fig:p3-assess-dcr}. \\
 P4 Deploy & DCR & Structural and hazmat checks may happen in either order before entry. An aftershock can interrupt at \emph{any} point, any number of times. Completion is blocked while a victim handover is pending. In BPMN this becomes boundary events and loops everywhere. \\
 P5 Shelter & BPMN & ESF\,\#6 / FEMA P-785 prescribe a procedural flow (activation, intake, screening, bed assignment, closure) whose variations (medical care, overflow, aftershock check) are explicit decisions. \\
 P6 Recover & \textbf{BPMN}\,(changed) & See below. \\

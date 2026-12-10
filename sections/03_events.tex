@@ -25,15 +25,39 @@ Postman (test) & Fake earthquakes, incident reports and responder steps for test
 
 \subsection{Event processing}
 \label{sec:processing}
-Event processing is implemented in Siddhi.
-\todo{Short description of the setup.}
+The prototypes use Siddhi stream queries to correlate inputs and emit derived events \cite{siddhi51query}.
+For P2, we exercised the report rules with a saved feed in Siddhi Studio and tested the workflow
+handoff separately with a Siddhi runtime connected to Camunda.
 
 \paragraph{CEP agent types used.}
 \todo{Briefly map each agent type to its use: \emph{Split}, \emph{Filter}, \emph{Duplicate}, \emph{Derive}, \emph{Group}.}
 
-\paragraph{P2 -- duplicate and cluster detection (Siddhi Studio).}
-\todo{Zone filter (out-of-zone reports are rejected), duplicate matching (register new vs.\ merge into existing incident),
-report clusters $\rightarrow$ "review cluster and escalate area" task. Use the R-001/R-002/R-003 replay as the example.}
+\paragraph{P2 -- affected-zone filtering, duplicate detection and clustering.}
+The input is a report ID, coordinates, timestamp and description. For the zone lookup,
+Siddhi correlates the report time with earthquake records from the preceding 24 hours.
+The bridge tests the report coordinates against the candidate zones, using the distance
+to each epicentre and its configured radius. Camunda rejects a report if no affected zone
+contains it.
+
+For an in-zone report, Siddhi searches registered incidents from the same earthquake and
+area. A duplicate has matching coordinates rounded to four decimal places and a matching
+description after case and whitespace normalisation. The match must precede the report
+by less than ten minutes (equal timestamps are allowed). If several incidents match,
+Siddhi returns the most recent incident ID so Camunda can merge the incoming report.
+A report with no match can be registered as a new incident.
+
+Camunda sends new registrations back on the \act{IncidentRegistered} stream. A ten-minute
+event-time window counts distinct incident IDs per earthquake and area. At three distinct
+registrations, Siddhi emits \act{ReportCluster} once per earthquake and area. The bridge
+forwards it to Camunda as \act{reportClusterDetected}. Camunda then opens the
+\emph{Review cluster and escalate area} task. Only new registrations contribute to the count.
+
+The \act{Task2ReportClusterDemo} feed in Siddhi Studio replayed synthetic inputs and
+produced a duplicate match and a cluster of three in the console. In the separate
+end-to-end test, \act{R-001} registered, \act{R-002} merged into \act{INC-R-001}, and
+\act{R-003} was rejected outside the affected zone. A cluster test confirmed that the
+third distinct registration opened one coordinator task in Camunda Tasklist. The
+prototype uses synthetic earthquake zones and keeps incident state in memory.
 
 \paragraph{P4 -- aftershock near a rescue team (Siddhi CEP).}
 The agent remembers which buildings have a team on site. For each incoming quake it checks:
