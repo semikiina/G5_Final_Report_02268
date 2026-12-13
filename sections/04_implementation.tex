@@ -8,21 +8,48 @@ Camunda registers or merges $\rightarrow$ the cluster creates a "Review cluster 
 Message correlation key. Replay result: R-001 registered, R-002 merged into R-001, R-003 rejected.}
 
 \subsection{P4 Deploy: Siddhi CEP, Flask and dcrgraphs.net}
-\todo{Architecture figure: USGS live feed $\rightarrow$ PDL adapter $\rightarrow$ Siddhi agent $\rightarrow$
-Deploy service (Flask) $\leftrightarrow$ dcrgraphs.net (holds the DCR model). Responders report their steps via Postman.}
+The DCR model runs on dcrgraphs.net (graph 2017249) and is driven through the DCR Active Repository
+REST API. Each deployment is one case (a DCR simulation). The \emph{Deploy service} is a Python Flask
+service and the only way into DCR. Responders report their steps to it (from Postman in our setup,
+\texttt{POST /cases/\{id\}/events/\{step\}}), and it executes them in DCR. When DCR refuses a step that
+is not enabled yet, the service returns HTTP~409 with DCR's reason, so the model's rules are enforced
+at run time. After every executed step, the service forwards the step to Siddhi together with the
+building's coordinates, which it stores per case when the building is assigned. Siddhi's alerts come
+back on \texttt{POST /from\_siddhi/aftershock}, and the service executes \act{Aftershock} in the case.
+\act{Aftershock} carries the CEP role in the model; a responder who tries to execute it is refused
+(HTTP~403). The two directions required by the project are therefore: process $\rightarrow$ CEP
+(executed steps tell Siddhi which buildings to watch) and CEP $\rightarrow$ process (Siddhi's alert
+executes \act{Aftershock} in DCR).
+
+Connecting the model to the API exposed two modelling problems, which were fixed in the graph. A
+sub-process cannot be started through the API, and its pending steps did not count, so \act{Victim
+rescue} became a nesting. And because DCR ignores conditions from excluded events, blocking steps by
+excluding them let \act{Search for victims} run without anyone inside after an aftershock. These
+excludes were replaced by milestones. A script (\texttt{model\_check.py}) runs five scenarios against
+the live graph (normal rescue, two aftershocks while inside, an aftershock before entry, an unsafe
+building that must be shored, out-of-order steps), and all pass.
+
+\todo{Add the architecture figure (figures/p4\_architecture.png) and uncomment the figure below.}
 
 % \begin{figure}[H]
 %   \centering
 %   \includegraphics[width=\textwidth]{p4_architecture.png}
-%   \caption{P4 implementation architecture.}
+%   \caption{P4 implementation: USGS live feed $\rightarrow$ PDL adapter $\rightarrow$ Siddhi agent
+%   $\rightarrow$ Deploy service (Flask) $\leftrightarrow$ dcrgraphs.net; responders report their
+%   steps through the Deploy service.}
 %   \label{fig:p4arch}
 % \end{figure}
 
 \paragraph{End-to-end example.}
-\todo{A team enters a building $\rightarrow$ the Flask service tells Siddhi the building now has a team on site
-$\rightarrow$ USGS reports a nearby quake $\rightarrow$ Siddhi raises \act{Aftershock} $\rightarrow$ Flask executes it
-in dcrgraphs.net $\rightarrow$ \act{Evacuate team} is pending and \act{Enter structure} is blocked until
-\act{Re-assess structure} and \act{Resume operations} are executed.}
+FEMA operations creates a case and assigns a building with its coordinates. When the task force
+leader reports \act{Arrive on site}, DCR accepts the step and the Deploy service tells Siddhi that this
+building now has a team on site. Shortly after, USGS publishes a nearby quake of sufficient magnitude;
+the PDL adapter forwards it, and Siddhi matches it to the case and raises one \act{Aftershock} alert.
+The Deploy service executes \act{Aftershock} in dcrgraphs.net. \act{Evacuate team}, \act{Re-assess
+structure} and \act{Enter structure} become pending. Entry is blocked until the team has evacuated and
+the structure has been re-assessed, and \act{Search for victims} is blocked until the team has
+re-entered. Later revisions of the same quake from USGS do not trigger a second alert, but a new
+aftershock repeats the cycle. When the search is marked complete, Siddhi stops watching the building.
 
 \subsection{Screencast}
 \todo{One line on what the screencast (link on page 1) shows.}
