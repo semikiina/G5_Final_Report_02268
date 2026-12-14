@@ -21,26 +21,30 @@ Postman (test) & Fake earthquakes, incident reports and responder steps for test
 \label{tab:sources}
 \end{table}
 
-\paragraph{USGS live feed (P4).} P4-Aftershock subscribes to the USGS Product Distribution Layer
-(PDL) over a WebSocket (wss://earthquake.usgs.gov/\allowbreak{}pdl/\allowbreak{}east/\allowbreak{}products/\allowbreak{}notifications/\allowbreak{}subscribe).
+\subsubsection{USGS live feed (P4)}
+\act{P4-Aftershock} subscribes to the USGS Product Distribution Layer
+(PDL) over a WebSocket (\act{\url{wss://earthquake.usgs.gov/pdl/east/products/notifications/subscribe}}).
 Instead of polling, we receive each update the moment USGS publishes it. For every earthquake this is
 first the origin (where, when and how strong), followed by extras such as station readings
 or other reports. The adapter keeps the connection alive with a ping every
 15\,s and reconnects automatically when USGS closes it (about every two hours) or when nothing has
 arrived for 8 minutes.
 
-\paragraph{PDL adapter (P4).} usgs\_pdl\_adapter.py is small python script acting as a translation layer in front of the CEP, so that Siddhi receives one simple event format from every source (live, Postman) and contains only the event-processing logic.
-It converts each incoming message into one event with the fields productType, quakeId,
-source, status, eventType, mag, lat, lon,
-depth, eventTime and updateTime, converts text values to numbers and
-timestamps to milliseconds, and posts it to Siddhi over HTTP (:8280/quakes). No filtering is done here.
+\subsubsection{PDL adapter (P4)}
+\act{usgs\_pdl\_adapter.py} is small python script acting as a translation layer in front of the CEP, so that Siddhi receives one simple event format from every source (live, Postman) and contains only the event-processing logic.
+It converts each incoming message into one event with the fields \act{productType}, \act{quakeId},
+\act{source}, \act{status}, \act{eventType}, \act{mag}, \act{lat}, \act{lon},
+\act{depth}, \act{eventTime} and \act{updateTime}, converts text values to numbers and
+timestamps to milliseconds, and posts it to Siddhi over HTTP (\act{:8280/quakes}). No filtering is done here.
 
-\paragraph{Postman and replay (P4).} For testing, wen can use Postman to simulate earthquakes, in the same format to the same endpoint. The adapter records every raw USGS message and can replay the recording with
--{}-replay \textless{}file\textgreater{} -{}-now, which resets each earthquake's time to ``now'' so that recorded real ones count as happening after the team arrived.
+\subsubsection{Postman and replay (P4)}
+For testing, wen can use Postman to simulate earthquakes, in the same format to the same endpoint. The adapter records every raw USGS message and can replay the recording with
+\act{-{}-replay \textless{}file\textgreater{} -{}-now}, which resets each earthquake's time to ``now'' so that recorded real ones count as happening after the team arrived.
 
-\paragraph{Process events (DCR $\rightarrow$ CEP)(P4).} The CEP also consumes events from the process
+\subsubsection{Process events from DCR to CEP (P4)}
+The CEP also consumes events from the process
 itself: every step executed in DCR is forwarded by the Deploy service to Siddhi
-(:8280/dcr-events) with the case ID, the step and the building's coordinates.
+(\act{:8280/dcr-events}) with the case ID, the step and the building's coordinates.
 
 \todo{OpenFEMA access (P3, P6), and Postman's use for P2 incident reports.}
 
@@ -50,7 +54,7 @@ The prototypes use Siddhi stream queries to correlate inputs and emit derived ev
 For P2, we exercised the report rules with a saved feed in Siddhi Studio and tested the workflow
 handoff separately with a Siddhi runtime connected to Camunda.
 
-\paragraph{P2 -- affected-zone filtering, duplicate detection and clustering.}
+\subsubsection{P2: affected-zone filtering, duplicate detection and clustering}
 The input is a report ID, coordinates, timestamp and description. For the zone lookup,
 Siddhi correlates the report time with earthquake records from the preceding 24 hours.
 The bridge tests the report coordinates against the candidate zones, using the distance
@@ -68,7 +72,7 @@ Camunda sends new registrations back on the \act{IncidentRegistered} stream. A t
 event-time window counts distinct incident IDs per earthquake and area. At three distinct
 registrations, Siddhi emits \act{ReportCluster} once per earthquake and area. The bridge
 forwards it to Camunda as \act{reportClusterDetected}. Camunda then opens the
-\emph{Review cluster and escalate area} task. Only new registrations contribute to the count.
+\act{Review cluster and escalate area} task. Only new registrations contribute to the count.
 The zone check filters reports, the duplicate lookup derives a match from recent incidents,
 and the cluster query groups registrations by earthquake and area.
 
@@ -79,45 +83,45 @@ end-to-end test, \act{R-001} registered, \act{R-002} merged into \act{INC-R-001}
 third distinct registration opened one coordinator task in Camunda Tasklist. The
 prototype uses synthetic earthquake zones and keeps incident state in memory.
 
-\paragraph{P4 -- aftershock near a rescue team (Siddhi CEP).}
-The agent is a single Siddhi app (DeployDCR\_CEP) running in WSO2 Streaming Integrator
+\subsubsection{P4: aftershock near a rescue team (Siddhi CEP)}
+The agent is a single Siddhi app (\act{DeployDCR\_CEP}) running in WSO2 Streaming Integrator
 Tooling 4.3.0. It has two HTTP inputs (process events from the Deploy service, earthquakes from the adapter
 or Postman), one HTTP output to the Deploy service, and two tables: the active cases
 (buildings with a team on site) and the alerts already sent. The agent remembers which buildings
 have a team on site. For each incoming earthquake it checks: is it close enough, strong enough, and after
-the team arrived? If all hold, it raises a single Aftershock alert to the Deploy service.
+the team arrived? If all hold, it raises a single \act{Aftershock} alert to the Deploy service.
 
 Thresholds are set per case when the building is assigned or by default, magnitude $\geq 3.0$ within
 50\,km of the building, measured as haversine distance.
 The types of agents used, in processing order:
 \begin{itemize}
-  \item Split - process events are routed by step: Arrive on site adds the building
-        to the active cases, Assign building updates its location, and Mark search
-        complete or Demobilize team removes it.
-  \item Filter - only events of type earthquake pass.
-  \item Duplicate - each passed event goes both to the matcher and to the console log;
+  \item Split -- process events are routed by step: \act{Arrive on site} adds the building
+        to the active cases, \act{Assign building} updates its location, and \act{Mark search
+        complete} or \act{Demobilize team} removes it.
+  \item Filter -- only events of type \act{earthquake} pass.
+  \item Duplicate -- each passed event goes both to the matcher and to the console log;
         each alert goes to the Deploy service, the log and the alerts table.
-  \item Derive - each earthquake is joined with every active case and its distance to the
+  \item Derive -- each earthquake is joined with every active case and its distance to the
         building is computed.
-  \item Filter - the quake must be strong enough, close enough and after the team arrived.
-  \item Group (event value) - alerts are keyed by (case, quake), so each earthquake fires at most
+  \item Filter -- the quake must be strong enough, close enough and after the team arrived.
+  \item Group (event value) -- alerts are keyed by (case, quake), so each earthquake fires at most
         once per case even though USGS re-sends revised versions of the same event.
 \end{itemize}
 
 
-\paragraph{Events in/out per process.}
+\subsubsection{Events in and out per process}
 \begin{table}[H]
 \centering\small
 \begin{tabularx}{\textwidth}{@{}lXX@{}}
 \toprule
 \textbf{Process} & \textbf{In} & \textbf{Out} \\
 \midrule
-P1 Detect  & Earthquake recorded $\rightarrow$ CEP: significant quake & Alert issued \\
-P2 Report  & Incident report; duplicate check (CEP) & Incident registered $\rightarrow$ CEP; area escalated $\rightarrow$ Assess \\
-P3 Assess  & Severity proposed; incident registered; area escalated & Severity confirmed; deployment request $\rightarrow$ Deploy \\
-P4 Deploy  & Aftershock; building instability & Team entered building $\rightarrow$ CEP watches it \\
-P5 Shelter & Impact assessment; strong aftershock & \todo{} \\
-P6 Recover & Disaster declaration & Assistance disbursed; appeal decision \\
+P1 Detect  & \act{Earthquake recorded} $\rightarrow$ CEP: \act{significant quake} & \act{Alert issued} \\
+P2 Report  & \act{Incident report}; \act{duplicate check} (CEP) & \act{Incident registered} $\rightarrow$ CEP; \act{area escalated} $\rightarrow$ Assess \\
+P3 Assess  & \act{Severity proposed}; \act{incident registered}; \act{area escalated} & \act{Severity confirmed}; \act{deployment request} $\rightarrow$ Deploy \\
+P4 Deploy  & \act{Aftershock}; \act{building instability} & \act{Team entered building} $\rightarrow$ CEP watches it \\
+P5 Shelter & \act{Impact assessment}; \act{strong aftershock} & \todo{} \\
+P6 Recover & \act{Disaster declaration} & \act{Assistance disbursed}; \act{appeal decision} \\
 \bottomrule
 \end{tabularx}
 \caption{Incoming and outgoing events per process (as in the final presentation).}

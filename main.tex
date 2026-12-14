@@ -1,15 +1,19 @@
-\documentclass[11pt,a4paper]{article}
+\documentclass[12pt,oneside,a4paper,english]{article}
 
-% ---------- Layout (template uses A4 with ~1.27 cm margins) ----------
-\usepackage[a4paper,margin=1.27cm]{geometry}
+% ---------- Layout (DTU assignment template) ----------
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern}
+\usepackage{lmodern} % Computer Modern, the only typeface in the report
+\usepackage[margin=2.25cm,headheight=26pt,includeheadfoot]{geometry}
 \usepackage[english]{babel}
+\usepackage{indentfirst}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{titlesec}
 
 % ---------- Figures, tables, refs ----------
 \usepackage{graphicx}
-\graphicspath{{figures/}}
+\graphicspath{{figures/}{root/}}
 \usepackage{float}
 \usepackage{caption}
 \usepackage{subcaption}
@@ -18,22 +22,54 @@
 \usepackage{multicol}
 \usepackage{enumitem}
 \usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{adjustbox}
 \usepackage[hidelinks]{hyperref}
 \usepackage[nameinlink,capitalise]{cleveref}
 \usepackage[backend=biber,style=ieee]{biblatex}
 \addbibresource{references.bib}
-\usepackage{tikz}
+\urlstyle{same} % URLs in the text typeface, not in monospace
+
 % ---------- Helpers ----------
 % \todo{...} shows red placeholder text; delete before submission
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
-% Event / activity names in monospace so they match the logs exactly
-\newcommand{\act}[1]{\texttt{#1}}
+% Every name taken from a model or the implementation (activity, event, message,
+% variable, endpoint, file) is written in italics with \act{...}. Italics are used
+% for nothing else in the running text.
+\newcommand{\act}[1]{\textit{#1}}
+
+% \paragraph is a heading on its own line, not a run-in title
+\titleformat{\paragraph}[hang]{\normalfont\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\paragraph}{0pt}{2ex plus .5ex minus .2ex}{1ex}
 
 \setlist{itemsep=1pt,topsep=3pt}
+\setcounter{tocdepth}{2} % keep the table of contents to one page
+\setlength{\parindent}{2em}
+\emergencystretch=2em % long names may stretch a line instead of sticking out
+
+% ---------- Header and footer ----------
+\newcommand{\reporttitle}{02268 -- Process-oriented and Event-driven Software Systems, Final Report}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{1pt}
+\renewcommand{\footrulewidth}{1pt}
+\lhead{\reporttitle}
+\cfoot{\thepage}
+\rfoot{\includegraphics[height=1.25cm]{root/logo.pdf}}
+\setlength{\headheight}{16pt}
+\setlength{\footskip}{50pt}
 
 \begin{document}
-
+\pagenumbering{roman}
 \input{sections/00_titlepage}
+
+\newpage
+\tableofcontents
+\thispagestyle{fancy}
+
+\newpage
+\pagenumbering{arabic}
+\fancyfoot[C]{Page \thepage\ of \pageref{LastPage}}
 
 \input{sections/01_introduction}
 \input{sections/02_processes}
@@ -43,7 +79,7 @@
 \input{sections/06_organization}
 \input{sections/07_declaration}
 
-\printbibliography
+\printbibliography[heading=bibintoc]
 
 \clearpage
 \appendix

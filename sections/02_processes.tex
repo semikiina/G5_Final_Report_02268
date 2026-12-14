@@ -7,7 +7,7 @@
 \subsection{Process identification}
 \label{sec:identification}
 
-\paragraph{Process landscape.}
+\subsubsection{Process landscape}
 \Cref{fig:landscape} shows the six core processes in our model of earthquake response and recovery. P1 Detect
 identifies significant seismic events and supports rapid notification. P2 Report turns incoming damage reports
 into registered incidents and escalates areas when reports indicate a cluster. P3 Assess uses those reports,
@@ -24,7 +24,7 @@ logistics, information, communications and IT, finance, and CEP support the core
   \label{fig:landscape}
 \end{figure}
 
-\paragraph{Stakeholders.}
+\subsubsection{Stakeholders}
 \Cref{tab:stakeholders} identifies the decision makers, operational roles and data providers across the six processes.
 \begin{table}[H]
 \centering\small
@@ -46,7 +46,7 @@ USGS, OpenFEMA & External event and data sources \\
 \label{tab:stakeholders}
 \end{table}
 
-\paragraph{Selection criteria.}
+\subsubsection{Selection criteria}
 We selected \textbf{P2 Incident Reporting} and \textbf{P4 Deployment \& US\&R} for implementation.
 Both exercise event-driven behaviour in a scenario small enough to test within the course. P2 uses
 BPMN to route reports using zone and duplicate results, then starts a coordinator review when Siddhi
@@ -55,7 +55,7 @@ aftershock requires evacuation and reassessment. Together they illustrate two us
 a decision in a structured workflow and interrupting ongoing work when a safety condition changes.
 
 % ---------------------------------------------------------------------
-\paragraph{Choice of notation: BPMN or DCR.}
+\subsubsection{Choice of notation: BPMN or DCR}
 \label{sec:notation}
 % Professor's feedback: justify why each process is BPMN or DCR.
 We used BPMN for processes with a predictable sequence and alternatives that can be expressed
@@ -72,7 +72,7 @@ prerequisites and obligations that must hold across those orders \cite{hildebran
 P1 Detect & BPMN & Automated pipeline with a fixed order: detection $\rightarrow$ threshold $\rightarrow$ impact estimate $\rightarrow$ alert decision $\rightarrow$ delivery. Its only variation (alert or not) is a single gateway. \\
 P2 Report & BPMN & Intake with a fixed order: zone check $\rightarrow$ duplicate check $\rightarrow$ register or merge. System-driven and executed in Camunda. \\
 P3 Assess & DCR & The lead must weigh reports, sensor data and any requested field reconnaissance. Evidence can be reviewed as it arrives, while conditions and milestones constrain when severity can be decided. DCR also captures the obligation to justify an override and the deadlines for the decision and requested reconnaissance. See \cref{fig:p3-assess-dcr}. \\
-P4 Deploy & DCR & Structural and hazmat checks may happen in either order before entry. An aftershock can interrupt at \emph{any} point, any number of times. Completion is blocked while a victim handover is pending. In BPMN this becomes boundary events and loops everywhere. \\
+P4 Deploy & DCR & Structural and hazmat checks may happen in either order before entry. An aftershock can interrupt at any point, any number of times. Completion is blocked while a victim handover is pending. In BPMN this becomes boundary events and loops everywhere. \\
 P5 Shelter & BPMN & ESF\,\#6 / FEMA P-785 prescribe a procedural flow (activation, intake, screening, bed assignment, closure) whose variations (medical care, overflow, aftershock check) are explicit decisions. \\
 P6 Recover & \textbf{BPMN}\,(changed) & See below. \\
 \bottomrule
@@ -81,7 +81,7 @@ P6 Recover & \textbf{BPMN}\,(changed) & See below. \\
 \label{tab:notation}
 \end{table}
 
-\paragraph{Why P6 was changed from DCR to BPMN.}
+\subsubsection{Why P6 was changed from DCR to BPMN}
 P6 was first modelled in DCR. On review, FEMA's Individual Assistance procedure turned out to be
 a regulated administrative workflow with a fixed backbone:
 registration $\rightarrow$ identity, ownership and insurance verification $\rightarrow$ (optional) on-site inspection
@@ -90,7 +90,7 @@ Each of its variations maps directly to a BPMN construct. The independent verifi
 the optional inspection an exclusive gateway, and the appeal a loop guarded by a 60-day timer.
 The DCR version also allowed unintended behaviour, e.g.\ deciding eligibility before identity was verified.
 BPMN makes the order explicit and easier to read for case workers.
-The DCR \emph{compliance} graph for P6 (\cref{app:compliance}) is unchanged: compliance rules stay declarative
+The DCR compliance graph for P6 (\cref{app:compliance}) is unchanged: compliance rules stay declarative
 whatever notation the operational model uses, and the activity names were kept so the event logs still match.
 \todo{Insert the new P6 BPMN in Appendix A.}
 
@@ -99,14 +99,14 @@ whatever notation the operational model uses, and the activity names were kept s
 \label{sec:reengineering}
 % AS-IS = how FEMA does it today, as documented; TO-BE = our redesigned version.
 
-\paragraph{AS-IS vs.\ TO-BE.}
-The \emph{AS-IS} model describes how the process runs today, reconstructed from FEMA documentation.
-The \emph{TO-BE} model is the redesigned process we propose and implement. In our case, the main change
+\subsubsection{AS-IS vs.\ TO-BE}
+The AS-IS model describes how the process runs today, reconstructed from FEMA documentation.
+The TO-BE model is the redesigned process we propose and implement. In our case, the main change
 is that manual detection and coordination steps become events, raised automatically by the CEP engine.
 
 \begin{table}[H]
 \centering\small
-\begin{tabularx}{\textwidth}{@{}lXXl@{}}
+\begin{tabularx}{\textwidth}{@{}lXXp{2.8cm}@{}}
 \toprule
 \textbf{Process} & \textbf{AS-IS (today)} & \textbf{TO-BE (ours)} & \textbf{Heuristic} \\
 \midrule
@@ -120,19 +120,21 @@ P4 Deploy & Safety checks in a fixed sequence & Structural and hazmat checks in 
 \end{table}
 % Heuristic names from Dumas et al., Fundamentals of BPM, ch. 8 \cite{dumas2018fundamentals}.
 
-\paragraph{P2 Report (BPMN).}
-\emph{AS-IS.} Today, incident reports from the public, dispatch centres and field teams reach the local or state
+\subsubsection{P2 Report (BPMN)}
+\paragraph{AS-IS}
+Today, incident reports from the public, dispatch centres and field teams reach the local or state
 EOC by phone, radio or e-mail, and watch-desk staff enter each one by hand in the incident log, typically
 WebEOC \cite{maine_webeoc}. Whether a report lies in the affected area, whether it repeats an incident already
 logged, and whether many reports point to the same area are all judged by people reading the log. In a large
 earthquake the volume of reports makes duplicates pile up and hotspots get noticed late \cite{veoci_duplicates}.
 
-\emph{TO-BE.} In our redesign (\cref{fig:p2tobe}), every report enters Camunda as a message. The zone check and the
+\paragraph{TO-BE}
+In our redesign (\cref{fig:p2tobe}), every report enters Camunda as a message. The zone check and the
 duplicate check become automated tasks backed by the CEP: out-of-zone reports are rejected, duplicates are merged
 into the existing incident, and only new incidents are registered and sent to P3. The incident coordinator no longer
 reads every report. They are involved only when the CEP detects a report cluster (three distinct registrations for
 the same earthquake and area within 10 minutes), which starts \act{Review cluster and escalate area}; the escalated
-area is then passed to P3. This applies the \emph{task automation} and \emph{triage} heuristics
+area is then passed to P3. This applies the task automation and triage heuristics
 \cite{dumas2018fundamentals}: routine checks are done by the system, and only the cases that need judgement reach a person.
 
 \begin{figure}[H]
@@ -142,7 +144,7 @@ area is then passed to P3. This applies the \emph{task automation} and \emph{tri
   \label{fig:p2tobe}
 \end{figure}
 
-\paragraph{P4 Deploy (DCR).}
+\subsubsection{P4 Deploy (DCR)}
 \Cref{fig:p4dcr} shows the TO-BE DCR graph. \act{Enter structure} requires \act{Structural assessment},
 \act{Hazmat check} and \act{Mark structure hazards}. An \act{Aftershock} from the CEP makes
 \act{Evacuate team}, \act{Re-assess structure} and \act{Resume operations} pending, and entry is blocked
@@ -161,9 +163,9 @@ until they are done. \act{Demobilize team} requires \act{Mark search complete}.
 For each process, a small DCR compliance graph (5--9 rules) was derived from FEMA and USGS guidance and kept
 separate from the process model. For P1--P3 the rules use the exact activity names of the models and include
 deadlines (e.g.\ a ShakeAlert message within 20\,s of the earthquake); for P4--P6 they use abstract FEMA terms,
-mapped to model activities by term alignment. The rules were checked against event logs with \emph{processdoctor}.
+mapped to model activities by term alignment. The rules were checked against event logs with processdoctor.
 The logs are generated, not from real executions: a 0\% noise control, a 20\% noise log and hand-crafted deviant
-traces (one per rule). A trace is \emph{deviant} if the process model does not accept it, and \emph{caught} if it
+traces (one per rule). A trace is ``deviant'' if the process model does not accept it, and ``caught'' if it
 breaks at least one compliance rule; coverage is caught\,/\,deviant. Full rule tables are in \cref{app:compliance}.
 
 \begin{table}[H]

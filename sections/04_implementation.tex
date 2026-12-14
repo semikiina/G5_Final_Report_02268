@@ -9,20 +9,20 @@ report and decides what happens next. The CEP side answers the questions that de
 earthquake affects the reported location and whether the report was seen before. On that side, Siddhi is
 complemented by a small bridge service; the rules are described in \cref{sec:processing}.
 
-\paragraph{Process.}
+\subsubsection{Process}
 \Cref{fig:p2tobe} shows the model. A message start event (\act{incidentReportReceived}) creates one instance per report with the variables
 \act{reportId}, \act{latitude}, \act{longitude}, \act{time} and \act{description}. A REST connector asks for the
 affected zone and the instance waits at a message catch event for the answer. An exclusive gateway rejects
 reports outside the zone. For the others a second request and catch event check for duplicates, after which the
-report is registered as a new incident (\act{INC-}\textit{reportId}) or merged with an existing one. When the
-CEP detects a cluster of reports, a coordinator receives the task \emph{Review cluster and escalate area} in
+report is registered as a new incident (\act{INC-}\act{reportId}) or merged with an existing one. When the
+CEP detects a cluster of reports, a coordinator receives the task \act{Review cluster and escalate area} in
 Camunda Tasklist.
 
-\paragraph{Communication.}
-\Cref{fig:p2architecture} shows the two directions required by the project. \emph{Process $\rightarrow$ CEP:}
+\subsubsection{Communication}
+\Cref{fig:p2architecture} shows the two directions required by the project. From the process to the CEP,
 service tasks use Camunda's REST connector to send HTTP \act{POST} requests to the CEP side.
 New registrations are also sent back on the \act{IncidentRegistered} stream so that they can be counted.
-\emph{CEP $\rightarrow$ process:} the reply is not the HTTP response but a Camunda message, published through
+From the CEP to the process, the reply is not the HTTP response but a Camunda message, published through
 \act{POST /v2/messages/publication} \cite{camunda_publish}. Camunda correlates it to the waiting instance by
 message name and correlation key \cite{camunda_messages}, which for our catch events is \act{reportId}.
 Camunda buffers a message only for its time-to-live \cite{camunda_messages}, so a reply that may arrive before
@@ -31,6 +31,7 @@ agreement between the two sides, documented in \cref{tab:p2messages}.
 
 \begin{figure}[H]
   \centering
+  \begin{adjustbox}{max width=\linewidth}
   \begin{tikzpicture}[
     x=1cm, y=1cm, >=latex, font=\fontsize{8}{9.5}\selectfont,
     box/.style={draw, fill=white, align=center, inner sep=3pt,
@@ -50,11 +51,12 @@ agreement between the two sides, documented in \cref{tab:p2messages}.
     \draw[<-, very thick] ([yshift=-5mm]camunda.east) --
       node[lbl, below] {messages:\\zone result, duplicate result, cluster} ([yshift=-5mm]cep.west);
   \end{tikzpicture}
+  \end{adjustbox}
   \caption{Bi-directional communication between Camunda and Siddhi for P2.}
   \label{fig:p2architecture}
 \end{figure}
 
-\paragraph{Example exchange.}
+\subsubsection{Example exchange}
 \Cref{tab:p2messages} traces report \act{R-001}; all values are synthetic. The report lies inside the zone and is
 not a duplicate, so it is registered as \act{INC-R-001}. In the end-to-end test, \act{R-002} was then merged into
 \act{INC-R-001} and \act{R-003} was rejected as outside the affected zone.
@@ -63,7 +65,7 @@ not a duplicate, so it is registered as \act{INC-R-001}. In the end-to-end test,
 \centering\small
 \begin{tabularx}{\textwidth}{@{}llX@{}}
 \toprule
-\textbf{Direction} & \textbf{Message / request} & \textbf{Content for R-001} \\
+\textbf{Direction} & \textbf{Message / request} & \textbf{Content for \act{R-001}} \\
 \midrule
 Reporter $\rightarrow$ Camunda & \act{incidentReportReceived} &
   \act{reportId="R-001"}, \act{latitude=35.7}, \act{longitude=-117.5}, \act{time="2026-11-24T10:00:00Z"},
@@ -82,7 +84,7 @@ CEP $\rightarrow$ Camunda & \act{duplicateCheckResult} & \act{duplicate=false} \
 \todo{Bogdan: check the table against the bridge used in the end-to-end test (request paths, variables) and that
 it publishes messages with a non-zero time-to-live.}
 
-\paragraph{Limitations.}
+\subsubsection{Limitations}
 The contract above returns the epicentre and radius so that the process can check the location with a FEEL
 script. That script compares latitude and longitude separately with \act{zoneRadiusKm}/111 degrees, which tests
 a rectangle rather than the distance to the epicentre (about 41\,km instead of 50\,km east--west at
@@ -93,22 +95,22 @@ $35.7^\circ$). In the tested integration the distance is computed on the CEP sid
 The DCR model runs on dcrgraphs.net and is driven through the DCR Active Repository
 REST API. Each deployment is one case (a DCR simulation). The Deploy service is a Python Flask
 service and the only way into DCR. Responders report their steps to it (from Postman in our setup,
-POST /cases/\{id\}/events/\{step\}), and it executes them in DCR. When DCR refuses a step that
+\act{POST /cases/\{id\}/events/\{step\}}), and it executes them in DCR. When DCR refuses a step that
 is not enabled yet, the service returns HTTP~409 with DCR's reason, so the model's rules are enforced
 at run time. 
 
 After every executed step, the service forwards the step to Siddhi together with the
 building's coordinates, which it stores per case when the building is assigned. Siddhi's alerts come
-back on POST /from\_siddhi/aftershock, and the service executes Aftershock in the case.
-Aftershock carries the CEP role in the model; a responder who tries to execute it is refused. The two directions required by the project are therefore: process $\rightarrow$ CEP
+back on \act{POST /from\_siddhi/aftershock}, and the service executes \act{Aftershock} in the case.
+\act{Aftershock} carries the CEP role in the model; a responder who tries to execute it is refused. The two directions required by the project are therefore: process $\rightarrow$ CEP
 (executed steps tell Siddhi which buildings to watch) and CEP $\rightarrow$ process (Siddhi's alert
-executes Aftershock in DCR).
+executes \act{Aftershock} in DCR).
 
 Connecting the model to the API exposed two modelling problems, which were fixed in the graph. A
-sub-process cannot be started through the API, and its pending steps did not count, so Victim
-rescue became a nesting. And because DCR ignores conditions from excluded events, blocking steps by
-excluding them let Search for victims run without anyone inside after an aftershock. These
-excludes were replaced by milestones. A script (model\_check.py) runs five scenarios against
+sub-process cannot be started through the API, and its pending steps did not count, so \act{Victim
+rescue} became a nesting. And because DCR ignores conditions from excluded events, blocking steps by
+excluding them let \act{Search for victims} run without anyone inside after an aftershock. These
+excludes were replaced by milestones. A script (\act{model\_check.py}) runs five scenarios against
 the live graph (normal rescue, two aftershocks while inside, an aftershock before entry, an unsafe
 building that must be shored, out-of-order steps), and all pass.
 
@@ -180,14 +182,14 @@ building that must be shored, out-of-order steps), and all pass.
   \label{fig:architecture}
 \end{figure}
 
-\paragraph{End-to-end example.}
+\subsubsection{End-to-end example}
 FEMA operations creates a case and assigns a building with its coordinates. When the task force
-leader reports Arrive on site, DCR accepts the step and the Deploy service tells Siddhi that this
+leader reports \act{Arrive on site}, DCR accepts the step and the Deploy service tells Siddhi that this
 building now has a team on site. Shortly after, USGS publishes a nearby quake of sufficient magnitude;
-the PDL adapter forwards it, and Siddhi matches it to the case and raises one Aftershock alert.
-The Deploy service executes Aftershock in dcrgraphs.net. Evacuate team, Re-assess
-structure and Enter structure become pending. Entry is blocked until the team has evacuated and
-the structure has been re-assessed, and Search for victims is blocked until the team has
+the PDL adapter forwards it, and Siddhi matches it to the case and raises one \act{Aftershock} alert.
+The Deploy service executes \act{Aftershock} in dcrgraphs.net. \act{Evacuate team}, \act{Re-assess
+structure} and \act{Enter structure} become pending. Entry is blocked until the team has evacuated and
+the structure has been re-assessed, and \act{Search for victims} is blocked until the team has
 re-entered. Later revisions of the same quake from USGS do not trigger a second alert, but a new
 aftershock repeats the cycle. When the search is marked complete, Siddhi stops watching the building.
 
