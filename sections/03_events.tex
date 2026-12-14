@@ -12,7 +12,7 @@
 \textbf{Source} & \textbf{Events / data} & \textbf{Used by} \\
 \midrule
 USGS Earthquake API & Live seismic events (GeoJSON); historical archive to replay a quake & P1, P4 \\
-PDL adapter & Translates USGS messages into one simple event format & CEP \\
+PDL adapter & Translates USGS messages into a simpler format & P4 \\
 OpenFEMA API & Disaster declarations and assistance data & P3, P6 \\
 Postman (test) & Fake earthquakes, incident reports and responder steps for testing & P2, P4 \\
 \bottomrule
@@ -21,30 +21,26 @@ Postman (test) & Fake earthquakes, incident reports and responder steps for test
 \label{tab:sources}
 \end{table}
 
-\paragraph{USGS live feed (P4).} P4-Aftershock subscribes to the USGS
-Product Distribution Layer (PDL), the system US time, over a WebSocket (wss://earthquake.usgs.gov/pdl/east/products/notifications/subscribe).
-USGS pushes every new \emph{product} as soon as it is published: the \emph{origin} (where, when, how
-strong) and follow-ups such as station readings or ``Did you feel it?'' reports, plus a heartbeat
-about once a minute. In our runs, origins arrived 1--4 minutes after the quake. The connection is
-kept alive with a ping every 15\,s and re-opened automatically when USGS closes it (about every two
-hours) or when nothing has arrived for 8 minutes.
+\paragraph{USGS live feed (P4).} P4-Aftershock subscribes to the USGS Product Distribution Layer
+(PDL) over a WebSocket (wss://earthquake.usgs.gov/\allowbreak{}pdl/\allowbreak{}east/\allowbreak{}products/\allowbreak{}notifications/\allowbreak{}subscribe).
+Instead of polling, we receive each update the moment USGS publishes it. For every earthquake this is
+first the origin (where, when and how strong), followed by extras such as station readings
+or other reports. The adapter keeps the connection alive with a ping every
+15\,s and reconnects automatically when USGS closes it (about every two hours) or when nothing has
+arrived for 8 minutes.
 
-\paragraph{PDL adapter.} \texttt{usgs\_pdl\_adapter.py} is a small Python translator in front of the CEP.
-It flattens each PDL product into one event with the fields \texttt{productType}, \texttt{quakeId},
-\texttt{source}, \texttt{status}, \texttt{eventType}, \texttt{mag}, \texttt{lat}, \texttt{lon},
-\texttt{depth}, \texttt{eventTime} and \texttt{updateTime}, converts text values to numbers and
-timestamps to milliseconds, and posts it to Siddhi over HTTP (\texttt{:8280/quakes}). It makes no
-decisions: all filtering is left to Siddhi.
+\paragraph{PDL adapter (P4).} usgs\_pdl\_adapter.py is small python script acting as a translation layer in front of the CEP, so that Siddhi receives one simple event format from every source (live, Postman) and contains only the event-processing logic.
+It converts each incoming message into one event with the fields productType, quakeId,
+source, status, eventType, mag, lat, lon,
+depth, eventTime and updateTime, converts text values to numbers and
+timestamps to milliseconds, and posts it to Siddhi over HTTP (:8280/quakes). No filtering is done here.
 
-\paragraph{Postman and replay.} For testing, Postman sends quakes in the same format to the same
-endpoint (nine prepared cases, one that should trigger an alert and eight that should not). For the
-demo, the adapter records every raw USGS message and can replay the recording with
-\texttt{--replay <file> --now}, which resets each quake's time to ``now'' so that recorded real quakes
-count as happening after the team arrived. The submission contains 150 recorded origins for this.
+\paragraph{Postman and replay (P4).} For testing, wen can use Postman to simulate earthquakes, in the same format to the same endpoint. The adapter records every raw USGS message and can replay the recording with
+-{}-replay \textless{}file\textgreater{} -{}-now, which resets each earthquake's time to ``now'' so that recorded real ones count as happening after the team arrived.
 
-\paragraph{Process events (DCR $\rightarrow$ CEP).} The CEP also consumes events from the process
+\paragraph{Process events (DCR $\rightarrow$ CEP)(P4).} The CEP also consumes events from the process
 itself: every step executed in DCR is forwarded by the Deploy service to Siddhi
-(\texttt{:8280/dcr-events}) with the case ID, the step and the building's coordinates.
+(:8280/dcr-events) with the case ID, the step and the building's coordinates.
 
 \todo{OpenFEMA access (P3, P6), and Postman's use for P2 incident reports.}
 
@@ -54,53 +50,37 @@ Event processing is implemented in Siddhi.
 \todo{Short description of the setup.}
 
 \paragraph{CEP agent types used.}
-\todo{Briefly map each agent type to its use: \emph{Split}, \emph{Filter}, \emph{Duplicate}, \emph{Derive}, \emph{Group}.} \textbf{I think it's better if we talk about this in P2 and P4 paragraphs bellow, not have only one section here.}
+\todo{Briefly map each agent type to its use: Split, Filter, Duplicate, Derive, Group.} I think it's better if we talk about this in P2 and P4 paragraphs bellow, not have only one section here.
 
 \paragraph{P2 -- duplicate and cluster detection (Siddhi Studio).}
 \todo{Zone filter (out-of-zone reports are rejected), duplicate matching (register new vs.\ merge into existing incident),
 report clusters $\rightarrow$ "review cluster and escalate area" task. Use the R-001/R-002/R-003 replay as the example.}
 
 \paragraph{P4 -- aftershock near a rescue team (Siddhi CEP).}
-The agent is a single Siddhi app (\texttt{DeployDCR\_CEP}) running in WSO2 Streaming Integrator
-Tooling 4.3.0. It has two HTTP inputs (process events from the Deploy service, quakes from the adapter
-or Postman), one HTTP output to the Deploy service, and two in-memory tables: the \emph{active cases}
-(buildings with a team on site) and the \emph{alerts already sent}. The agent remembers which buildings
-have a team on site. For each incoming quake it checks: is it close enough, strong enough, and after
-the team arrived? If all hold, it raises a single \act{Aftershock} alert to the Deploy service.
+The agent is a single Siddhi app (DeployDCR\_CEP) running in WSO2 Streaming Integrator
+Tooling 4.3.0. It has two HTTP inputs (process events from the Deploy service, earthquakes from the adapter
+or Postman), one HTTP output to the Deploy service, and two tables: the active cases
+(buildings with a team on site) and the alerts already sent. The agent remembers which buildings
+have a team on site. For each incoming earthquake it checks: is it close enough, strong enough, and after
+the team arrived? If all hold, it raises a single Aftershock alert to the Deploy service.
 
-Thresholds are set per case when the building is assigned: by default magnitude $\geq 3.0$ within
-50\,km of the building, measured as great-circle (haversine) distance. They can be loosened for a
-demo, e.g.\ magnitude $\geq 1.0$ within 300\,km around Anchorage, Alaska, where small quakes are frequent.
-The agents, in processing order:
+Thresholds are set per case when the building is assigned or by default, magnitude $\geq 3.0$ within
+50\,km of the building, measured as haversine distance.
+The types of agents used, in processing order:
 \begin{itemize}
-  \item \textbf{Split} -- process events are routed by step: \act{Arrive on site} adds the building
-        to the active cases, \act{Assign building} updates its location, and \act{Mark search
-        complete} or \act{Demobilize team} removes it.
-  \item \textbf{Filter} -- only real earthquake reports pass: product type \emph{origin}, event type
-        \emph{earthquake}, not withdrawn (\texttt{DELETE}). This drops follow-up products, quarry
-        blasts and retracted detections.
-  \item \textbf{Duplicate} -- each accepted quake goes both to the matcher and to the console log;
+  \item Split - process events are routed by step: Arrive on site adds the building
+        to the active cases, Assign building updates its location, and Mark search
+        complete or Demobilize team removes it.
+  \item Filter - only events of type earthquake pass.
+  \item Duplicate - each passed event goes both to the matcher and to the console log;
         each alert goes to the Deploy service, the log and the alerts table.
-  \item \textbf{Derive} -- each quake is joined with every active case and its distance to the
+  \item Derive - each earthquake is joined with every active case and its distance to the
         building is computed.
-  \item \textbf{Filter} -- the quake must be strong enough, close enough and after the team arrived.
-  \item \textbf{Group (event value)} -- alerts are keyed by (case, quake), so each quake fires at most
-        once per case even though USGS re-sends revised versions of the same quake.
+  \item Filter - the quake must be strong enough, close enough and after the team arrived.
+  \item Group (event value) - alerts are keyed by (case, quake), so each earthquake fires at most
+        once per case even though USGS re-sends revised versions of the same event.
 \end{itemize}
-The core matching and de-duplication queries:
-{\small
-\begin{verbatim}
-from OriginStream as q join ActiveCaseTable as c
-    on q.mag >= c.minMag and q.eventTime >= c.arrivedAt
-select c.caseId, q.quakeId, q.mag, ... , <haversine terms>
-insert into CandidateStream;
 
-from NearbyQuakeStream[not ((AlertedQuakeTable.caseId == caseId and
-                             AlertedQuakeTable.quakeId == quakeId) in AlertedQuakeTable)]
-select caseId, quakeId, mag, distanceKm, ...
-insert into AftershockAlertStream;
-\end{verbatim}
-}
 
 \paragraph{Events in/out per process.}
 \begin{table}[H]
