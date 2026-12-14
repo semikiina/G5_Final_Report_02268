@@ -8,46 +8,104 @@ Camunda registers or merges $\rightarrow$ the cluster creates a "Review cluster 
 Message correlation key. Replay result: R-001 registered, R-002 merged into R-001, R-003 rejected.}
 
 \subsection{P4 Deploy: Siddhi CEP, Flask and dcrgraphs.net}
-The DCR model runs on dcrgraphs.net (graph 2017249) and is driven through the DCR Active Repository
-REST API. Each deployment is one case (a DCR simulation). The \emph{Deploy service} is a Python Flask
+The DCR model runs on dcrgraphs.net and is driven through the DCR Active Repository
+REST API. Each deployment is one case (a DCR simulation). The Deploy service is a Python Flask
 service and the only way into DCR. Responders report their steps to it (from Postman in our setup,
-\texttt{POST /cases/\{id\}/events/\{step\}}), and it executes them in DCR. When DCR refuses a step that
+POST /cases/\{id\}/events/\{step\}), and it executes them in DCR. When DCR refuses a step that
 is not enabled yet, the service returns HTTP~409 with DCR's reason, so the model's rules are enforced
-at run time. After every executed step, the service forwards the step to Siddhi together with the
+at run time. 
+
+After every executed step, the service forwards the step to Siddhi together with the
 building's coordinates, which it stores per case when the building is assigned. Siddhi's alerts come
-back on \texttt{POST /from\_siddhi/aftershock}, and the service executes \act{Aftershock} in the case.
-\act{Aftershock} carries the CEP role in the model; a responder who tries to execute it is refused
-(HTTP~403). The two directions required by the project are therefore: process $\rightarrow$ CEP
+back on POST /from\_siddhi/aftershock, and the service executes Aftershock in the case.
+Aftershock carries the CEP role in the model; a responder who tries to execute it is refused. The two directions required by the project are therefore: process $\rightarrow$ CEP
 (executed steps tell Siddhi which buildings to watch) and CEP $\rightarrow$ process (Siddhi's alert
-executes \act{Aftershock} in DCR).
+executes Aftershock in DCR).
 
 Connecting the model to the API exposed two modelling problems, which were fixed in the graph. A
-sub-process cannot be started through the API, and its pending steps did not count, so \act{Victim
-rescue} became a nesting. And because DCR ignores conditions from excluded events, blocking steps by
-excluding them let \act{Search for victims} run without anyone inside after an aftershock. These
-excludes were replaced by milestones. A script (\texttt{model\_check.py}) runs five scenarios against
+sub-process cannot be started through the API, and its pending steps did not count, so Victim
+rescue became a nesting. And because DCR ignores conditions from excluded events, blocking steps by
+excluding them let Search for victims run without anyone inside after an aftershock. These
+excludes were replaced by milestones. A script (model\_check.py) runs five scenarios against
 the live graph (normal rescue, two aftershocks while inside, an aftershock before entry, an unsafe
 building that must be shored, out-of-order steps), and all pass.
 
-\todo{Add the architecture figure (figures/p4\_architecture.png) and uncomment the figure below.}
+% Preamble needs:  \usepackage{tikz}
 
-% \begin{figure}[H]
-%   \centering
-%   \includegraphics[width=\textwidth]{p4_architecture.png}
-%   \caption{P4 implementation: USGS live feed $\rightarrow$ PDL adapter $\rightarrow$ Siddhi agent
-%   $\rightarrow$ Deploy service (Flask) $\leftrightarrow$ dcrgraphs.net; responders report their
-%   steps through the Deploy service.}
-%   \label{fig:p4arch}
-% \end{figure}
+\begin{figure}[htbp]
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tikzpicture}[
+    x=1cm, y=1cm, >=latex, font=\fontsize{8}{9.5}\selectfont,
+    box/.style={draw, fill=white, align=center, inner sep=3pt,
+                minimum width=3cm, minimum height=1.1cm},
+    source/.style={box, text width=4.3cm},
+    core/.style={box, fill=black!10, minimum width=3.2cm, minimum height=2.3cm},
+    group/.style={draw=black!50},
+    title/.style={anchor=south west, inner sep=2pt, text=black!70},
+    lbl/.style={font=\fontsize{7}{8}\selectfont, align=center, inner sep=2pt}
+  ]
+    % Group frames
+    \draw[group] (-1.1,-4.3) rectangle (3.9,1.35);
+    \node[title] at (-1.1,1.35) {Earthquake sources};
+    \draw[group] (4.9,-1.7) rectangle (14.4,1.45);
+    \node[title, anchor=south] at (9.65,-1.7) {Our code: CEP agent + microservice};
+    \draw[group] (15.8,-1.7) rectangle (19.0,1.45);
+    \node[title] at (15.8,1.45) {Process engine (PAIS)};
+
+    % Earthquake sources
+    \node[source] (usgs) at (1.4,0.5)
+      {\textbf{USGS earthquake feed}\\real quakes, pushed live};
+    \node[source] (pdl) at (1.4,-1.4)
+      {\textbf{PDL adapter}\\translates USGS messages};
+    \node[source] (tests) at (1.4,-3.4)
+      {\textbf{Postman quake tests}\\fake quakes on demand};
+
+    % Our code
+    \node[core] (siddhi) at (6.9,0)
+      {\textbf{Siddhi (CEP)}\\[4pt]knows which teams are on site\\
+       spots earthquakes close to them\\raises one alarm per earthquake};
+    \node[core] (deploy) at (12.4,0)
+      {\textbf{Deploy service (Flask)}\\[4pt]communicates with DCR\\
+       remembers building locations\\tells Siddhi every step};
+
+    % Process engine and users
+    \node[box, minimum width=2.6cm, minimum height=2.3cm] (dcr) at (17.4,0)
+      {\textbf{DCR Active}\\\textbf{Repository}\\[4pt]decides what\\may happen next};
+    \node[box, minimum width=3.2cm] (resp) at (12.4,-3.4)
+      {\textbf{Responders}\\FEMA, task force,\\specialists (via Postman)};
+    \node[box, minimum width=2.6cm] (graphs) at (17.4,-3.4)
+      {\textbf{dcrgraphs.net}};
+
+    % Connections
+    \draw[->] (usgs) -- (pdl);
+    \draw[->] (pdl.east) -- (4.3,-1.4) |- ([yshift=-4mm]siddhi.west);
+    \node[lbl, anchor=north] at (4.5,-1.75) {earthquakes};
+    \draw[->, dashed] (tests.east) -| node[lbl, pos=0.25, above] {earthquakes}
+      (siddhi.south);
+    \draw[->] (deploy.north) -- ++(0,0.8) -|
+      node[lbl, pos=0.25, above] {what happened in DCR} (siddhi.north);
+    \draw[->, very thick] (siddhi.east) --
+      node[lbl, above] {\textbf{Aftershock}\\\textbf{alert}} (deploy.west);
+    \draw[<->] (deploy.east) --
+      node[lbl, above] {steps \&\\state} (dcr.west);
+    \draw[->] (resp.north) --
+      node[lbl, right] {steps people take} (deploy.south);
+    \draw[->, dashed] (dcr.south) -- (graphs.north);
+  \end{tikzpicture}}
+  \caption{Deploy DCR $\leftrightarrow$ Siddhi architecture.
+    People and earthquakes drive one DCR process.}
+  \label{fig:architecture}
+\end{figure}
 
 \paragraph{End-to-end example.}
 FEMA operations creates a case and assigns a building with its coordinates. When the task force
-leader reports \act{Arrive on site}, DCR accepts the step and the Deploy service tells Siddhi that this
+leader reports Arrive on site, DCR accepts the step and the Deploy service tells Siddhi that this
 building now has a team on site. Shortly after, USGS publishes a nearby quake of sufficient magnitude;
-the PDL adapter forwards it, and Siddhi matches it to the case and raises one \act{Aftershock} alert.
-The Deploy service executes \act{Aftershock} in dcrgraphs.net. \act{Evacuate team}, \act{Re-assess
-structure} and \act{Enter structure} become pending. Entry is blocked until the team has evacuated and
-the structure has been re-assessed, and \act{Search for victims} is blocked until the team has
+the PDL adapter forwards it, and Siddhi matches it to the case and raises one Aftershock alert.
+The Deploy service executes Aftershock in dcrgraphs.net. Evacuate team, Re-assess
+structure and Enter structure become pending. Entry is blocked until the team has evacuated and
+the structure has been re-assessed, and Search for victims is blocked until the team has
 re-entered. Later revisions of the same quake from USGS do not trigger a second alert, but a new
 aftershock repeats the cycle. When the search is marked complete, Siddhi stops watching the building.
 
