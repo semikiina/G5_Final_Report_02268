@@ -4,23 +4,40 @@
 % Template asks: scenario & domain; why this domain; are you familiar with it; why is it relevant.
 
 \paragraph{Scenario.}
-% Who: FEMA (US Federal Emergency Management Agency) responding to a major earthquake.
-% What: the lifecycle from the first tremor to individual recovery assistance.
-\todo{Describe a damaging earthquake in a US urban area and FEMA's role coordinating federal response:
-detection and alerting, incident reporting, situation assessment, deployment of Urban Search \& Rescue (US\&R)
-task forces, evacuation and sheltering (ESF\,\#6), and damage assessment / Individual Assistance (IA) claims.}
+The Federal Emergency Management Agency (FEMA) is a US federal agency whose stated mission is
+``helping people before, during and after disasters'' \cite{fema_about}. The National Response Framework
+guides how the nation responds to disasters and emergencies, and its Emergency Support Functions structure
+the coordination of federal interagency support \cite{fema_nrf}. For earthquakes, FEMA is one of the four agencies
+of the National Earthquake Hazards Reduction Program \cite{fema_eq}, and it can deploy Urban Search and Rescue
+(US\&R) task forces to a disaster area to assist with structural collapse rescue \cite{fema_usr}.
+Our scenario follows a major earthquake in the US from the first detection to individual recovery assistance:
+detection and alerting, incident reporting, severity assessment, search and rescue, evacuation and sheltering,
+and damage assessment with Individual Assistance (IA) claims.
 
 \paragraph{Why this domain.}
-\todo{Seismic response is time-critical, involves many organisations and roles, and is driven by
-real-time events (shaking, aftershocks). This makes it a natural fit for combining process models with event processing.}
+We chose FEMA because its official documentation is in English and easy to cite, public frameworks such as the
+National Response Framework \cite{fema_nrf} and the National Incident Management System \cite{fema_nims}
+describe how response work is organised, and a lot of open data is available. FEMA deals with all types of
+hazards; we narrowed the scope to earthquakes because there is a usable API for earthquake events. The US
+Geological Survey (USGS) publishes them as GeoJSON feeds intended for use by applications \cite{usgs_feed}
+and offers a searchable earthquake catalogue \cite{usgs_api}, which also lets us look up past earthquakes.
+\todo{Add any further reason the team agreed on, e.g.\ why earthquakes rather than floods.}
 
 \paragraph{Familiarity.}
-\todo{State honestly how familiar the team was, and that models were grounded in public FEMA documentation
-(US\&R Field Operations Guide, Shelter Field Guide P-785, IA program guidance) rather than insider knowledge.}
+The models are based on public documentation rather than on insider knowledge, such as the US\&R Field
+Operations Guide \cite{fema_usr_fog}, the Shelter Field Guide \cite{fema_p785} and the IA program guidance
+\cite{fema_ia}. They have not been validated with practitioners.
+\todo{Confirm with the team how familiar we were with the domain before the project.}
 
 \paragraph{Relevance.}
-\todo{Delays or skipped safety steps cost lives (e.g.\ entering an unassessed structure after an aftershock);
-an event-driven, compliance-checked process system can reduce response time and make rule violations visible.}
+Much of this response is driven by events that arrive while work is already under way, such as new damage
+reports and aftershocks, and some steps may only be taken after others. This makes the domain a good test for
+combining process models with event processing and compliance checking.
+
+\paragraph{Real and simulated data.}
+The earthquake data published by USGS is real, and our P4 prototype subscribes to it live. Everything that
+represents people or damage in our prototypes is simulated: incident reports, responder steps and test
+earthquakes. P2 additionally uses synthetic affected zones. No FEMA system is connected to our implementation.
 
 \paragraph{Report structure.}
 \Cref{sec:processes} identifies and models the processes, \cref{sec:events} describes event sources and processing,

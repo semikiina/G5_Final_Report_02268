@@ -3,9 +3,91 @@
 % Target length: ~2 pages. Two implementations: P2 (Siddhi Studio + Camunda) and P4 (Siddhi CEP + Flask + dcrgraphs.net).
 
 \subsection{P2 Report: Siddhi Studio and Camunda}
-\todo{Architecture and flow: an incident report arrives $\rightarrow$ Siddhi zone and duplicate check $\rightarrow$
-Camunda registers or merges $\rightarrow$ the cluster creates a "Review cluster and escalate area" task in the Camunda Tasklist.
-Message correlation key. Replay result: R-001 registered, R-002 merged into R-001, R-003 rejected.}
+\label{sec:impl-p2}
+P2 is executed in Camunda~8 (Camunda 8 Run 8.10.4, modelled in Camunda Modeler), which holds the state of each
+report and decides what happens next. The CEP side answers the questions that depend on other events: whether an
+earthquake affects the reported location and whether the report was seen before. On that side, Siddhi is
+complemented by a small bridge service; the rules are described in \cref{sec:processing}.
+
+\paragraph{Process.}
+\Cref{fig:p2tobe} shows the model. A message start event (\act{incidentReportReceived}) creates one instance per report with the variables
+\act{reportId}, \act{latitude}, \act{longitude}, \act{time} and \act{description}. A REST connector asks for the
+affected zone and the instance waits at a message catch event for the answer. An exclusive gateway rejects
+reports outside the zone. For the others a second request and catch event check for duplicates, after which the
+report is registered as a new incident (\act{INC-}\textit{reportId}) or merged with an existing one. When the
+CEP detects a cluster of reports, a coordinator receives the task \emph{Review cluster and escalate area} in
+Camunda Tasklist.
+
+\paragraph{Communication.}
+\Cref{fig:p2architecture} shows the two directions required by the project. \emph{Process $\rightarrow$ CEP:}
+service tasks use Camunda's REST connector to send HTTP \act{POST} requests to the CEP side.
+New registrations are also sent back on the \act{IncidentRegistered} stream so that they can be counted.
+\emph{CEP $\rightarrow$ process:} the reply is not the HTTP response but a Camunda message, published through
+\act{POST /v2/messages/publication} \cite{camunda_publish}. Camunda correlates it to the waiting instance by
+message name and correlation key \cite{camunda_messages}, which for our catch events is \act{reportId}.
+Camunda buffers a message only for its time-to-live \cite{camunda_messages}, so a reply that may arrive before
+the instance reaches the catch event needs a non-zero one. Camunda does not enforce a schema for message variables: names, the correlation key and numeric types are an
+agreement between the two sides, documented in \cref{tab:p2messages}.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    x=1cm, y=1cm, >=latex, font=\fontsize{8}{9.5}\selectfont,
+    box/.style={draw, fill=white, align=center, inner sep=3pt,
+                minimum width=3.4cm, minimum height=2.2cm},
+    lbl/.style={font=\fontsize{7}{8}\selectfont, align=center, inner sep=2pt}
+  ]
+    \node[box, minimum width=2.6cm] (reporter) at (0,0)
+      {\textbf{Incident reports}\\(simulated)};
+    \node[box] (camunda) at (5.2,0)
+      {\textbf{Camunda 8 (PAIS)}\\[4pt]one instance per report\\gateways, registration,\\coordinator task};
+    \node[box, fill=black!10] (cep) at (13.4,0)
+      {\textbf{CEP (Siddhi + bridge)}\\[4pt]affected zone\\duplicate check\\report clusters};
+
+    \draw[->] (reporter) -- node[lbl, above] {start\\message} (camunda);
+    \draw[->] ([yshift=5mm]camunda.east) --
+      node[lbl, above] {REST requests:\\zone, duplicates, registrations} ([yshift=5mm]cep.west);
+    \draw[<-, very thick] ([yshift=-5mm]camunda.east) --
+      node[lbl, below] {messages:\\zone result, duplicate result, cluster} ([yshift=-5mm]cep.west);
+  \end{tikzpicture}
+  \caption{Bi-directional communication between Camunda and Siddhi for P2.}
+  \label{fig:p2architecture}
+\end{figure}
+
+\paragraph{Example exchange.}
+\Cref{tab:p2messages} traces report \act{R-001}; all values are synthetic. The report lies inside the zone and is
+not a duplicate, so it is registered as \act{INC-R-001}. In the end-to-end test, \act{R-002} was then merged into
+\act{INC-R-001} and \act{R-003} was rejected as outside the affected zone.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+\textbf{Direction} & \textbf{Message / request} & \textbf{Content for R-001} \\
+\midrule
+Reporter $\rightarrow$ Camunda & \act{incidentReportReceived} &
+  \act{reportId="R-001"}, \act{latitude=35.7}, \act{longitude=-117.5}, \act{time="2026-11-24T10:00:00Z"},
+  \act{description="Cracked wall in building"} \\
+Camunda $\rightarrow$ CEP & \act{POST /zone} & \act{reportId}, \act{latitude}, \act{longitude}, \act{time} \\
+CEP $\rightarrow$ Camunda & \act{affectedZoneResult} &
+  \act{earthquakeFound=true}, \act{epicenterLatitude=35.77}, \act{epicenterLongitude=-117.60},
+  \act{zoneRadiusKm=50} \\
+Camunda $\rightarrow$ CEP & \act{POST /duplicates} & as \act{/zone}, plus \act{description} \\
+CEP $\rightarrow$ Camunda & \act{duplicateCheckResult} & \act{duplicate=false} \\
+\bottomrule
+\end{tabularx}
+\caption{Message contract of the BPMN model and one exchange. The correlation key of all messages is \act{R-001}.}
+\label{tab:p2messages}
+\end{table}
+\todo{Bogdan: check the table against the bridge used in the end-to-end test (request paths, variables) and that
+it publishes messages with a non-zero time-to-live.}
+
+\paragraph{Limitations.}
+The contract above returns the epicentre and radius so that the process can check the location with a FEEL
+script. That script compares latitude and longitude separately with \act{zoneRadiusKm}/111 degrees, which tests
+a rectangle rather than the distance to the epicentre (about 41\,km instead of 50\,km east--west at
+$35.7^\circ$). In the tested integration the distance is computed on the CEP side instead
+(\cref{sec:processing}). Siddhi's incident state is kept in memory and is lost on restart.
 
 \subsection{P4 Deploy: Siddhi CEP, Flask and dcrgraphs.net}
 The DCR model runs on dcrgraphs.net and is driven through the DCR Active Repository

@@ -3,7 +3,29 @@
 % Models of the processes NOT implemented (P2 and P4 are in Section 2).
 
 \subsection{P1 -- Seismic Event Detection \& Rapid Notification (BPMN)}
-\todo{Model + 1--2 lines.}
+\label{app:p1-detect}
+\Cref{fig:p1-detect} shows how a recorded earthquake leads to alerts; P1 is modelled but not implemented.
+In the ShakeAlert branch, the EPIC, FinDer and GFAST-PGD algorithms process the sensor data, their estimates are
+combined into one solution, the expected ground motion is computed, and a message is published if it meets the
+publication thresholds \cite{shakealert_algorithms}. Licensed delivery partners receive these messages and alert
+the public. In a parallel branch, the National Earthquake Information Center (NEIC) determines the location and magnitude
+\cite{usgs_neic}, and PAGER estimates the impact from the population exposed to shaking. Its green, yellow, orange
+and red levels indicate the scale of response needed and are not public warning levels \cite{usgs_pager_bg}.
+An alerting authority, i.e.\ an organisation authorised to use the Integrated Public Alert \& Warning System
+(IPAWS) \cite{fema_alerting}, decides whether to warn the public. IPAWS authenticates the message, which uses the
+Common Alerting Protocol, and distributes it through Wireless Emergency Alerts (WEA), the Emergency Alert System
+(EAS) and NOAA Weather Radio \cite{fema_ipaws_open}.
+
+The following are our modelling assumptions and are not taken from the sources: the message flow from NEIC/PAGER
+to the alerting authority, the absence of a human approval step before ShakeAlert publishes, the strictly
+sequential order of the NEIC tasks, and the internal steps of the alerting authority.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{p1_detect_bpmn.png}
+  \caption{P1 Detect BPMN: seismic detection and public alerting.}
+  \label{fig:p1-detect}
+\end{figure}
 
 \subsection{P3 -- Situation \& Severity Assessment (DCR, knowledge-intensive)}
 \label{app:p3-assess}
