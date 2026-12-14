@@ -71,7 +71,7 @@ prerequisites and obligations that must hold across those orders \cite{hildebran
 \midrule
 P1 Detect & BPMN & Automated pipeline with a fixed order: detection $\rightarrow$ threshold $\rightarrow$ impact estimate $\rightarrow$ alert decision $\rightarrow$ delivery. Its only variation (alert or not) is a single gateway. \\
 P2 Report & BPMN & Intake with a fixed order: zone check $\rightarrow$ duplicate check $\rightarrow$ register or merge. System-driven and executed in Camunda. \\
-P3 Assess & DCR & The lead must weigh reports, sensor data and any requested field reconnaissance. Evidence can be reviewed as it arrives, while conditions and milestones constrain when severity can be decided. DCR also captures the obligation to justify an override and the deadlines for the decision and requested reconnaissance. See \cref{fig:p3-assess-dcr}. \\
+P3 Assess & DCR & The lead can review sensor data and incident reports in either order. A pending field report blocks the decision, and an override needs justification before publication. DCR expresses these constraints while leaving the order of review to the lead (\cref{app:p3-assess}). \\
 P4 Deploy & DCR & Structural and hazmat checks may happen in either order before entry. An aftershock can interrupt at any point, any number of times. Completion is blocked while a victim handover is pending. In BPMN this becomes boundary events and loops everywhere. \\
 P5 Shelter & BPMN & ESF\,\#6 / FEMA P-785 prescribe a procedural flow (activation, intake, screening, bed assignment, closure) whose variations (medical care, overflow, aftershock check) are explicit decisions. \\
 P6 Recover & \textbf{BPMN}\,(changed) & See below. \\
@@ -100,9 +100,9 @@ whatever notation the operational model uses, and the activity names were kept s
 % AS-IS = how FEMA does it today, as documented; TO-BE = our redesigned version.
 
 \subsubsection{AS-IS vs.\ TO-BE}
-The AS-IS model describes how the process runs today, reconstructed from FEMA documentation.
-The TO-BE model is the redesigned process we propose and implement. In our case, the main change
-is that manual detection and coordination steps become events, raised automatically by the CEP engine.
+We reconstructed the AS-IS processes from public documentation. We implemented the P2 and
+P4 redesigns. The appendix also compares the first P3 model with a proposed improvement
+using task automation (\cref{app:p3-assess}).
 
 \begin{table}[H]
 \centering\small
@@ -131,10 +131,10 @@ earthquake the volume of reports makes duplicates pile up and hotspots get notic
 \paragraph{TO-BE}
 In our redesign (\cref{fig:p2tobe}), every report enters Camunda as a message. The zone check and the
 duplicate check become automated tasks backed by the CEP: out-of-zone reports are rejected, duplicates are merged
-into the existing incident, and only new incidents are registered and sent to P3. The incident coordinator no longer
+into the existing incident, and only new incidents are registered for assessment. The incident coordinator no longer
 reads every report. They are involved only when the CEP detects a report cluster (three distinct registrations for
 the same earthquake and area within 10 minutes), which starts \act{Review cluster and escalate area}; the escalated
-area is then passed to P3. This applies the task automation and triage heuristics
+area is an input to the proposed P3 model. This applies the task automation and triage heuristics
 \cite{dumas2018fundamentals}: routine checks are done by the system, and only the cases that need judgement reach a person.
 
 \begin{figure}[H]

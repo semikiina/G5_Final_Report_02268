@@ -19,19 +19,43 @@ steps and the lack of a human approval step in ShakeAlert are our own assumption
   \label{fig:p1-detect}
 \end{figure}
 
+\clearpage
 \subsection{P3 -- Situation \& Severity Assessment (DCR, knowledge-intensive)}
 \label{app:p3-assess}
-\Cref{fig:p3-assess-dcr} shows how the assessment lead confirms or overrides the proposed
-severity after reviewing the evidence. An override must be justified before publication.
-The graph also records the one-hour decision obligation after a severity proposal or area
-escalation and the two-hour reporting deadline when field reconnaissance is requested.
+\paragraph{First model.}
+When a coordinator escalates an area, the assessment lead reviews the incident reports
+again and has one hour to decide on severity (\cref{fig:p3-assess-dcr}). Our first
+model assumes that the lead finds the relevant reports by hand.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{p3_assess_dcr.png}
-  \caption{P3 Assess DCR model. The editable source is \act{models/p3\_assess\_dcr.xml}.}
+  \includegraphics[width=0.90\textwidth]{p3_assess_dcr.png}
+  \caption{P3 Assess, first DCR model. An escalation makes a fresh review pending.}
   \label{fig:p3-assess-dcr}
 \end{figure}
+
+\clearpage
+\paragraph{TO-BE model.}
+We apply task automation to evidence gathering (\cref{fig:p3-assess-tobe}).
+After \act{Area escalated}, the system compiles an area brief listing the distinct incident
+IDs, locations and times for that earthquake and area. For example, two reports merged into
+one blocked-road incident produce one entry. The lead can check sensor data while the brief
+is being prepared.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{p3_assess_tobe.png}
+  \caption{Proposed P3 DCR model. The new system event is shaded blue at the lower left.}
+  \label{fig:p3-assess-tobe}
+\end{figure}
+
+Escalation includes \act{Compile area brief} and makes it pending. A milestone blocks
+\act{Review incident reports} until the brief is ready. Compilation then excludes itself
+until the next escalation. Routine registrations can still be reviewed directly.
+This saves the lead a manual search, but a delayed brief consumes part of the one-hour
+decision window. The lead still confirms or overrides severity and must justify an override
+before publication. The two-hour deadline for requested field reports can also exceed
+the time available for the decision. The proposed change has been modelled only.
 
 \subsection{P5 -- Evacuation, Shelter \& Victim Support (BPMN)}
 The figure below shows the Shelter process AS-IS. It models how the Emergency Operations Center and the shelter staff work together after an earthquake.
@@ -43,23 +67,23 @@ The model follows ESF~\#6~\cite{fema_esf6}, the Shelter Field Guide~\cite{fema_p
     \centering
     \includegraphics[width=1\linewidth]{figures/05_Shelter_BPMN_v2.pdf}
     \caption{Shelter BPMN}
-    \label{fig:placeholder}
+    \label{fig:p5-shelter}
 \end{figure}
 
 \subsection{P6 -- Damage Assessment \& Individual Assistance Claims (BPMN)}
-Figure 9 shows the BPMN model of the Recovery process. The process shows the steps taken by FEMA to provide assistance to disaster affected individuals. The process begin with the disaster declaration request, which after being declared by the President, enables FEMA to open the registration for Individual Assistance. When an applicant applies, their identity, insurance settlement and ownership of the destroyed property needs to be checked and verified. An optional on-site inspection can be scheduled, if deemed necessary by FEMA. After the decision is taken, the applicant is notified of the outcome. If the applicant is eligible, they are disbursed the deserved amount. Otherwise, the applicant can appeal the decision, for a maximum of 60 days after receiving the decision, to have his application reassessed.\newline
-Figure 10 shows the old DCR model of the Recovery process, added for the comparison in \cref{sec:p6comparison}.
+\Cref{fig:p6-recovery-bpmn} shows the BPMN model of the Recovery process. The process shows the steps taken by FEMA to provide assistance to disaster affected individuals. The process begin with the disaster declaration request, which after being declared by the President, enables FEMA to open the registration for Individual Assistance. When an applicant applies, their identity, insurance settlement and ownership of the destroyed property needs to be checked and verified. An optional on-site inspection can be scheduled, if deemed necessary by FEMA. After the decision is taken, the applicant is notified of the outcome. If the applicant is eligible, they are disbursed the deserved amount. Otherwise, the applicant can appeal the decision, for a maximum of 60 days after receiving the decision, to have his application reassessed.\newline
+\Cref{fig:p6-recovery-dcr} shows the old DCR model of the Recovery process, added for the comparison in \cref{sec:p6comparison}.
 \begin{figure}[H]
     \centering
     \includegraphics[width=1\linewidth]{figures/06_Recovery_BPMN.png}
     \caption{P6 Recovery BPMN model}
-    \label{fig:placeholder}
+    \label{fig:p6-recovery-bpmn}
 \end{figure}
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.5\linewidth]{figures/06_Recovery_DCR.png}
     \caption{P6 Recovery DCR model}
-    \label{fig:placeholder}
+    \label{fig:p6-recovery-dcr}
 \end{figure}
 
 \subsection{P4 -- Deploy: first DCR draft}
