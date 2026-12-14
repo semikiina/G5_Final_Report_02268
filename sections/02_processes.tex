@@ -82,6 +82,7 @@ P6 Recover & \textbf{BPMN}\,(changed) & See below. \\
 \end{table}
 
 \subsubsection{Why P6 was changed from DCR to BPMN}
+\label{sec:p6comparison}
 P6 was first modelled in DCR. On review, FEMA's Individual Assistance procedure turned out to be
 a regulated administrative workflow with a fixed backbone:
 registration $\rightarrow$ identity, ownership and insurance verification $\rightarrow$ (optional) on-site inspection
@@ -92,7 +93,6 @@ The DCR version also allowed unintended behaviour, e.g.\ deciding eligibility be
 BPMN makes the order explicit and easier to read for case workers.
 The DCR compliance graph for P6 (\cref{app:compliance}) is unchanged: compliance rules stay declarative
 whatever notation the operational model uses, and the activity names were kept so the event logs still match.
-\todo{Insert the new P6 BPMN in Appendix A.}
 
 % =====================================================================
 \subsection{Process reengineering and TO-BE models}
