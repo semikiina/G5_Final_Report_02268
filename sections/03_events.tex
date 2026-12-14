@@ -116,12 +116,12 @@ The types of agents used, in processing order:
 \toprule
 \textbf{Process} & \textbf{In} & \textbf{Out} \\
 \midrule
-P1 Detect  & \act{Earthquake recorded} $\rightarrow$ CEP: \act{significant quake} & \act{Alert issued} \\
-P2 Report  & \act{Incident report}; \act{duplicate check} (CEP) & \act{Incident registered} $\rightarrow$ CEP; \act{area escalated} $\rightarrow$ Assess \\
-P3 Assess  & \act{Severity proposed}; \act{incident registered}; \act{area escalated} & \act{Severity confirmed}; \act{deployment request} $\rightarrow$ Deploy \\
-P4 Deploy  & \act{Aftershock}; \act{building instability} & \act{Team entered building} $\rightarrow$ CEP watches it \\
-P5 Shelter & \act{Impact assessment}; \act{strong aftershock} & \todo{} \\
-P6 Recover & \act{Disaster declaration} & \act{Assistance disbursed}; \act{appeal decision} \\
+P1 Detect  & Earthquake recorded $\rightarrow$ CEP: significant quake & Alert issued \\
+P2 Report  & Incident report; duplicate check (CEP) & Incident registered $\rightarrow$ CEP; area escalated $\rightarrow$ Assess \\
+P3 Assess  & Severity proposed; incident registered; area escalated & Severity confirmed; deployment request $\rightarrow$ Deploy \\
+P4 Deploy  & Aftershock; building instability & Team entered building $\rightarrow$ CEP watches it \\
+P5 Shelter & Impact assessment; strong aftershock & \todo{} \\
+P6 Recover & Disaster declaration & Assistance disbursed; appeal decision \\
 \bottomrule
 \end{tabularx}
 \caption{Incoming and outgoing events per process (as in the final presentation).}

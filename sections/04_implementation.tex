@@ -64,20 +64,20 @@ not a duplicate, so it is registered as \act{INC-R-001}.
 \centering\small
 \begin{tabularx}{\textwidth}{@{}llX@{}}
 \toprule
-\textbf{Direction} & \textbf{Message / request} & \textbf{Content for \act{R-001}} \\
+\textbf{Direction} & \textbf{Message / request} & \textbf{Content for R-001} \\
 \midrule
-Reporter $\rightarrow$ Camunda & \act{incidentReportReceived} &
-  \act{reportId="R-001"}, \act{latitude=35.7}, \act{longitude=-117.5}, \act{time="2026-11-24T10:00:00Z"},
-  \act{description="Cracked wall in building"} \\
-Camunda $\rightarrow$ CEP & \act{POST /zone} & \act{reportId}, \act{latitude}, \act{longitude}, \act{time} \\
-CEP $\rightarrow$ Camunda & \act{affectedZoneResult} &
-  \act{earthquakeFound=true}, \act{epicenterLatitude=35.77}, \act{epicenterLongitude=-117.60},
-  \act{zoneRadiusKm=50} \\
-Camunda $\rightarrow$ CEP & \act{POST /duplicates} & as \act{/zone}, plus \act{description} \\
-CEP $\rightarrow$ Camunda & \act{duplicateCheckResult} & \act{duplicate=false} \\
+Reporter $\rightarrow$ Camunda & incidentReportReceived &
+  \act{reportId}="R-001", \act{latitude}=35.7, \act{longitude}=-117.5, \act{time}="2026-11-24T10:00:00Z",
+  \act{description}="Cracked wall in building" \\
+Camunda $\rightarrow$ CEP & POST /zone & \act{reportId}, \act{latitude}, \act{longitude}, \act{time} \\
+CEP $\rightarrow$ Camunda & affectedZoneResult &
+  \act{earthquakeFound}=true, \act{epicenterLatitude}=35.77, \act{epicenterLongitude}=-117.60,
+  \act{zoneRadiusKm}=50 \\
+Camunda $\rightarrow$ CEP & POST /duplicates & as /zone, plus \act{description} \\
+CEP $\rightarrow$ Camunda & duplicateCheckResult & \act{duplicate}=false \\
 \bottomrule
 \end{tabularx}
-\caption{Message contract of the BPMN model and one exchange. The correlation key of all messages is \act{R-001}.}
+\caption{Message contract of the BPMN model and one exchange. The correlation key of all messages is R-001.}
 \label{tab:p2messages}
 \end{table}
 \todo{Bogdan: check the table against the bridge used in the end-to-end test (request paths, variables) and that
