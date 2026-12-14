@@ -22,8 +22,8 @@ Postman (test) & Fake earthquakes, incident reports and responder steps for test
 \end{table}
 
 \subsubsection{USGS live feed (P4)}
-\act{P4-Aftershock} subscribes to the USGS Product Distribution Layer
-(PDL) over a WebSocket (\act{\url{wss://earthquake.usgs.gov/pdl/east/products/notifications/subscribe}}).
+`P4-Aftershock' subscribes to the USGS Product Distribution Layer
+(PDL) over a WebSocket ({\urlstyle{same}\url{wss://earthquake.usgs.gov/pdl/east/products/notifications/subscribe}}).
 Instead of polling, we receive each update the moment USGS publishes it. For every earthquake this is
 first the origin (where, when and how strong), followed by extras such as station readings
 or other reports. The adapter keeps the connection alive with a ping every
@@ -31,20 +31,20 @@ or other reports. The adapter keeps the connection alive with a ping every
 arrived for 8 minutes.
 
 \subsubsection{PDL adapter (P4)}
-\act{usgs\_pdl\_adapter.py} is small python script acting as a translation layer in front of the CEP, so that Siddhi receives one simple event format from every source (live, Postman) and contains only the event-processing logic.
-It converts each incoming message into one event with the fields \act{productType}, \act{quakeId},
-\act{source}, \act{status}, \act{eventType}, \act{mag}, \act{lat}, \act{lon},
-\act{depth}, \act{eventTime} and \act{updateTime}, converts text values to numbers and
-timestamps to milliseconds, and posts it to Siddhi over HTTP (\act{:8280/quakes}). No filtering is done here.
+`usgs\_pdl\_adapter.py' is small python script acting as a translation layer in front of the CEP, so that Siddhi receives one simple event format from every source (live, Postman) and contains only the event-processing logic.
+It converts each incoming message into one event with the fields `productType', `quakeId',
+`source', `status', `eventType', `mag', `lat', `lon',
+`depth', `eventTime' and `updateTime', converts text values to numbers and
+timestamps to milliseconds, and posts it to Siddhi over HTTP (:8280/quakes). No filtering is done here.
 
 \subsubsection{Postman and replay (P4)}
-For testing, wen can use Postman to simulate earthquakes, in the same format to the same endpoint. The adapter records every raw USGS message and can replay the recording with
-\act{-{}-replay \textless{}file\textgreater{} -{}-now}, which resets each earthquake's time to ``now'' so that recorded real ones count as happening after the team arrived.
+For testing, we can use Postman to simulate earthquakes, in the same format to the same endpoint. The adapter records every raw USGS message and can replay the recording with
+`-{}-replay \textless{}file\textgreater{} -{}-now', which resets each earthquake's time to ``now'' so that recorded real ones count as happening after the team arrived.
 
 \subsubsection{Process events from DCR to CEP (P4)}
 The CEP also consumes events from the process
 itself: every step executed in DCR is forwarded by the Deploy service to Siddhi
-(\act{:8280/dcr-events}) with the case ID, the step and the building's coordinates.
+(:8280/dcr-events) with the case ID, the step and the building's coordinates.
 
 \todo{OpenFEMA access (P3, P6), and Postman's use for P2 incident reports.}
 
@@ -120,7 +120,7 @@ P1 Detect  & Earthquake recorded $\rightarrow$ CEP: significant quake & Alert is
 P2 Report  & Incident report; duplicate check (CEP) & Incident registered $\rightarrow$ CEP; area escalated $\rightarrow$ Assess \\
 P3 Assess  & Severity proposed; incident registered; area escalated & Severity confirmed; deployment request $\rightarrow$ Deploy \\
 P4 Deploy  & Aftershock; building instability & Team entered building $\rightarrow$ CEP watches it \\
-P5 Shelter & Impact assessment; strong aftershock & \todo{} \\
+P5 Shelter & Impact assessment; strong aftershock & Evacuation order → public; shelter population → EOC; displaced households → Recover  \\
 P6 Recover & Disaster declaration & Assistance disbursed; appeal decision \\
 \bottomrule
 \end{tabularx}

@@ -91,25 +91,26 @@ $35.7^\circ$). In the tested integration the distance is computed on the CEP sid
 (\cref{sec:processing}).
 
 \subsection{P4 Deploy: Siddhi CEP, Flask and dcrgraphs.net}
+\subsubsection{Process}
 The DCR model runs on dcrgraphs.net and is driven through the DCR Active Repository
 REST API. Each deployment is one case (a DCR simulation). The Deploy service is a Python Flask
 service and the only way into DCR. Responders report their steps to it (from Postman in our setup,
-\act{POST /cases/\{id\}/events/\{step\}}), and it executes them in DCR. When DCR refuses a step that
+POST /cases/\{id\}/events/\{step\}), and it executes them in DCR. When DCR refuses a step that
 is not enabled yet, the service returns HTTP~409 with DCR's reason, so the model's rules are enforced
 at run time. 
 
 After every executed step, the service forwards the step to Siddhi together with the
 building's coordinates, which it stores per case when the building is assigned. Siddhi's alerts come
-back on \act{POST /from\_siddhi/aftershock}, and the service executes \act{Aftershock} in the case.
-\act{Aftershock} carries the CEP role in the model; a responder who tries to execute it is refused. The two directions required by the project are therefore: process $\rightarrow$ CEP
+back on POST /from\_siddhi/aftershock, and the service executes `Aftershock' in the case.
+`Aftershock' carries the CEP role in the model; a responder who tries to execute it is refused. The two directions required by the project are therefore: process $\rightarrow$ CEP
 (executed steps tell Siddhi which buildings to watch) and CEP $\rightarrow$ process (Siddhi's alert
-executes \act{Aftershock} in DCR).
+executes `Aftershock' in DCR).
 
 Connecting the model to the API exposed two modelling problems, which were fixed in the graph. A
-sub-process cannot be started through the API, and its pending steps did not count, so \act{Victim
-rescue} became a nesting. And because DCR ignores conditions from excluded events, blocking steps by
-excluding them let \act{Search for victims} run without anyone inside after an aftershock. These
-excludes were replaced by milestones. A script (\act{model\_check.py}) runs five scenarios against
+sub-process cannot be started through the API, and its pending steps did not count, so `Victim
+rescue' became a nesting. And because DCR ignores conditions from excluded events, blocking steps by
+excluding them let `Search for victims' run without anyone inside after an aftershock. These
+excludes were replaced by milestones. A script (`model\_check.py') runs five scenarios against
 the live graph (normal rescue, two aftershocks while inside, an aftershock before entry, an unsafe
 building that must be shored, out-of-order steps), and all pass.
 
@@ -183,14 +184,17 @@ building that must be shored, out-of-order steps), and all pass.
 
 \subsubsection{End-to-end example}
 FEMA operations creates a case and assigns a building with its coordinates. When the task force
-leader reports \act{Arrive on site}, DCR accepts the step and the Deploy service tells Siddhi that this
+leader reports `Arrive on site', DCR accepts the step and the Deploy service tells Siddhi that this
 building now has a team on site. Shortly after, USGS publishes a nearby quake of sufficient magnitude;
-the PDL adapter forwards it, and Siddhi matches it to the case and raises one \act{Aftershock} alert.
-The Deploy service executes \act{Aftershock} in dcrgraphs.net. \act{Evacuate team}, \act{Re-assess
-structure} and \act{Enter structure} become pending. Entry is blocked until the team has evacuated and
-the structure has been re-assessed, and \act{Search for victims} is blocked until the team has
+the PDL adapter forwards it, and Siddhi matches it to the case and raises one `Aftershock' alert.
+The Deploy service executes `Aftershock' in dcrgraphs.net. `Evacuate team', `Re-assess
+structure' and `Enter structure' become pending. Entry is blocked until the team has evacuated and
+the structure has been re-assessed, and `Search for victims' is blocked until the team has
 re-entered. Later revisions of the same quake from USGS do not trigger a second alert, but a new
 aftershock repeats the cycle. When the search is marked complete, Siddhi stops watching the building.
 
+
 \subsection{Screencast}
 \todo{One line on what the screencast (link on page 1) shows.}
+\todo{Missing for P2 Report: Siddhi Studio and Camunda !!.}
+For P4 Deploy, the recording shows how to run the code (CEP agents and other services), an example of live earthquake recording, then runs a case from start to finish by triggering the DCR events and 'dummy' earthquake notifications, both via Postman.
