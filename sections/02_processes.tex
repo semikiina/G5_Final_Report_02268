@@ -112,7 +112,7 @@ is that manual detection and coordination steps become events, raised automatica
 \midrule
 P2 Report & Coordinators check incoming reports by hand for location and duplicates & CEP checks zone and duplicates; only report clusters reach the coordinator & Automation, triage \\
 P4 Deploy & Aftershocks noticed on site or by radio; re-entry decided ad hoc & CEP matches USGS aftershocks to buildings with teams on site and forces evacuate $\rightarrow$ re-assess $\rightarrow$ resume & Integral technology, exception handling \\
-P4 Deploy & Safety checks in a fixed sequence & Structural and hazmat checks in any order, both required before entry & Parallelism \\
+P4 Deploy & Hazards and search results recorded informally; entry right after the checks & \act{Mark structure hazards} required before entry, \act{Mark search assessment} after the search (FEMA marking system) & Control addition \\
 \bottomrule
 \end{tabularx}
 \caption{From AS-IS to TO-BE for the implemented processes.}
@@ -145,15 +145,39 @@ area is then passed to P3. This applies the task automation and triage heuristic
 \end{figure}
 
 \subsubsection{P4 Deploy (DCR)}
-\Cref{fig:p4dcr} shows the TO-BE DCR graph. \act{Enter structure} requires \act{Structural assessment},
-\act{Hazmat check} and \act{Mark structure hazards}. An \act{Aftershock} from the CEP makes
-\act{Evacuate team}, \act{Re-assess structure} and \act{Resume operations} pending, and entry is blocked
-until they are done. \act{Demobilize team} requires \act{Mark search complete}.
+\emph{AS-IS.} In FEMA's US\&R system today, a task force arrives at an assigned building, and its structures and
+hazmat specialists assess and mark the building before anyone enters \cite{fema_usr_fog}. Aftershocks are
+monitored on site: when the safety officer feels shaking or sees new damage, the team is called out with the
+emergency evacuation signal. The structure is re-assessed, and work only restarts when the resume-operations signal
+is given. Detection therefore depends on people noticing the shaking, and with several buildings in work, warning
+every team relies on radio.
+
+\emph{TO-BE.} Our first DCR draft of this process is shown in \cref{fig:p4draft} (\cref{app:models}).
+The TO-BE graph (\cref{fig:p4dcr}) is the version we implemented. Its main change is that the aftershock is no longer
+noticed on site: Siddhi matches each USGS quake against the buildings that have a team inside and executes
+\act{Aftershock}, which only the CEP may execute (\cref{sec:impl}). Running the draft and checking it against the
+US\&R guidance led to the further changes in \cref{tab:p4changes}.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}p{2.3cm}XXp{2.1cm}@{}}
+\toprule
+\textbf{Aspect} & \textbf{First draft} & \textbf{TO-BE (implemented)} & \textbf{Heuristic} \\
+\midrule
+Aftershock response & \act{Aftershock} excludes \act{Enter structure}; \act{Re-assess structure} includes it again. Because DCR ignores conditions from excluded events, \act{Search for victims} could still run with nobody inside. & \act{Aftershock} makes \act{Evacuate team}, \act{Re-assess structure} (within 30 min) and \act{Resume operations} pending; as milestones they block entry and search until done. Works for any number of aftershocks. & Exception handling, control addition \\
+Restart after an aftershock & Entry allowed again directly after re-assessment. & Explicit \act{Resume operations}, matching FEMA's resume signal. \act{Declare structure unsafe} excludes it. & Control addition \\
+Building marking & No marking step. & \act{Mark structure hazards} is a condition for entry; \act{Mark search assessment} records the search result. & Control addition \\
+Victim rescue & Sub-process: it cannot be started through the DCR REST API, and its pending steps were ignored. & Nesting; \act{Hand over to EMS} is a milestone for \act{Mark search complete}. & Adjustment for execution \\
+\bottomrule
+\end{tabularx}
+\caption{P4 Deploy: changes from the first DCR draft to the implemented TO-BE model.}
+\label{tab:p4changes}
+\end{table}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{p4_deploy_dcr.png}
-  \caption{TO-BE DCR graph: Federal Resource Deployment \& US\&R.}
+  \caption{TO-BE DCR graph: Federal Resource Deployment \& US\&R (P4). Shaded activities are new compared with the first draft.}
   \label{fig:p4dcr}
 \end{figure}
 
