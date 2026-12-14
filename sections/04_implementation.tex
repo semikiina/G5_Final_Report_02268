@@ -4,10 +4,10 @@
 
 \subsection{P2 Report: Siddhi Studio and Camunda}
 \label{sec:impl-p2}
-P2 is executed in Camunda~8 (Camunda 8 Run 8.10.4, modelled in Camunda Modeler), which holds the state of each
+P2 is executed in Camunda~8, which holds the state of each
 report and decides what happens next. The CEP side answers the questions that depend on other events: whether an
 earthquake affects the reported location and whether the report was seen before. On that side, Siddhi is
-complemented by a small bridge service; the rules are described in \cref{sec:processing}.
+complemented by a small bridge service, and the rules are described in \cref{sec:processing}.
 
 \subsubsection{Process}
 \Cref{fig:p2tobe} shows the model. A message start event (\act{incidentReportReceived}) creates one instance per report with the variables
@@ -23,11 +23,11 @@ Camunda Tasklist.
 service tasks use Camunda's REST connector to send HTTP \act{POST} requests to the CEP side.
 New registrations are also sent back on the \act{IncidentRegistered} stream so that they can be counted.
 From the CEP to the process, the reply is not the HTTP response but a Camunda message, published through
-\act{POST /v2/messages/publication} \cite{camunda_publish}. Camunda correlates it to the waiting instance by
-message name and correlation key \cite{camunda_messages}, which for our catch events is \act{reportId}.
-Camunda buffers a message only for its time-to-live \cite{camunda_messages}, so a reply that may arrive before
-the instance reaches the catch event needs a non-zero one. Camunda does not enforce a schema for message variables: names, the correlation key and numeric types are an
-agreement between the two sides, documented in \cref{tab:p2messages}.
+\act{POST /v2/messages/publication}. Camunda correlates it to the waiting instance by message name and
+correlation key, which for our catch events is \act{reportId}. Camunda buffers a message only for its
+time-to-live, so a reply that may arrive before the instance reaches the catch event needs a non-zero one.
+Camunda does not enforce a schema for message variables either, so the names, the correlation key and the numeric
+types are an agreement between the two sides, documented in \cref{tab:p2messages}.
 
 \begin{figure}[H]
   \centering
@@ -57,9 +57,8 @@ agreement between the two sides, documented in \cref{tab:p2messages}.
 \end{figure}
 
 \subsubsection{Example exchange}
-\Cref{tab:p2messages} traces report \act{R-001}; all values are synthetic. The report lies inside the zone and is
-not a duplicate, so it is registered as \act{INC-R-001}. In the end-to-end test, \act{R-002} was then merged into
-\act{INC-R-001} and \act{R-003} was rejected as outside the affected zone.
+\Cref{tab:p2messages} traces report \act{R-001} using synthetic values. The report lies inside the zone and is
+not a duplicate, so it is registered as \act{INC-R-001}.
 
 \begin{table}[H]
 \centering\small
@@ -89,7 +88,7 @@ The contract above returns the epicentre and radius so that the process can chec
 script. That script compares latitude and longitude separately with \act{zoneRadiusKm}/111 degrees, which tests
 a rectangle rather than the distance to the epicentre (about 41\,km instead of 50\,km east--west at
 $35.7^\circ$). In the tested integration the distance is computed on the CEP side instead
-(\cref{sec:processing}). Siddhi's incident state is kept in memory and is lost on restart.
+(\cref{sec:processing}).
 
 \subsection{P4 Deploy: Siddhi CEP, Flask and dcrgraphs.net}
 The DCR model runs on dcrgraphs.net and is driven through the DCR Active Repository

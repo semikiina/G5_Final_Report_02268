@@ -7,37 +7,25 @@
 The Federal Emergency Management Agency (FEMA) is a US federal agency whose stated mission is
 ``helping people before, during and after disasters'' \cite{fema_about}. The National Response Framework
 guides how the nation responds to disasters and emergencies, and its Emergency Support Functions structure
-the coordination of federal interagency support \cite{fema_nrf}. For earthquakes, FEMA is one of the four agencies
-of the National Earthquake Hazards Reduction Program \cite{fema_eq}, and it can deploy Urban Search and Rescue
+the coordination of federal interagency support \cite{fema_nrf}. FEMA can also deploy Urban Search and Rescue
 (US\&R) task forces to a disaster area to assist with structural collapse rescue \cite{fema_usr}.
-Our scenario follows a major earthquake in the US from the first detection to individual recovery assistance:
-detection and alerting, incident reporting, severity assessment, search and rescue, evacuation and sheltering,
-and damage assessment with Individual Assistance (IA) claims.
+Our scenario follows a major earthquake in the US from the first detection to individual recovery assistance.
+It covers detection and alerting, incident reporting, severity assessment, search and rescue, evacuation and
+sheltering, and damage assessment with Individual Assistance (IA) claims.
 
 \subsection{Why this domain}
-We chose FEMA because its official documentation is in English and easy to cite, public frameworks such as the
-National Response Framework \cite{fema_nrf} and the National Incident Management System \cite{fema_nims}
-describe how response work is organised, and a lot of open data is available. FEMA deals with all types of
-hazards; we narrowed the scope to earthquakes because there is a usable API for earthquake events. The US
-Geological Survey (USGS) publishes them as GeoJSON feeds intended for use by applications \cite{usgs_feed}
-and offers a searchable earthquake catalogue \cite{usgs_api}, which also lets us look up past earthquakes.
-\todo{Add any further reason the team agreed on, e.g.\ why earthquakes rather than floods.}
+We chose FEMA because its official documentation is in English and easy to cite, the National Response Framework
+and the National Incident Management System \cite{fema_nims} describe how response work is organised, and a lot
+of open data is available. FEMA deals with all types of hazards, but we narrowed the scope to earthquakes because
+there is a usable API for earthquake events. The US Geological Survey (USGS) publishes them as GeoJSON feeds
+intended for use by applications \cite{usgs_feed}.
 
-\subsection{Familiarity}
-The models are based on public documentation rather than on insider knowledge, such as the US\&R Field
-Operations Guide \cite{fema_usr_fog}, the Shelter Field Guide \cite{fema_p785} and the IA program guidance
-\cite{fema_ia}. They have not been validated with practitioners.
-\todo{Confirm with the team how familiar we were with the domain before the project.}
-
-\subsection{Relevance}
-Much of this response is driven by events that arrive while work is already under way, such as new damage
-reports and aftershocks, and some steps may only be taken after others. This makes the domain a good test for
-combining process models with event processing and compliance checking.
-
-\subsection{Real and simulated data}
-The earthquake data published by USGS is real, and our P4 prototype subscribes to it live. Everything that
-represents people or damage in our prototypes is simulated: incident reports, responder steps and test
-earthquakes. P2 additionally uses synthetic affected zones. No FEMA system is connected to our implementation.
+\subsection{Familiarity and relevance}
+Our models are based on public documentation rather than on insider knowledge, and they have not been validated
+with practitioners. The domain is nevertheless relevant for this course. Much of the response is driven by events
+that arrive while work is already under way, such as new damage reports and aftershocks, and some steps may only
+be taken after others. This makes it a good test for combining process models with event processing and
+compliance checking.
 
 \subsection{Report structure}
 \Cref{sec:processes} identifies and models the processes, \cref{sec:events} describes event sources and processing,

@@ -4,7 +4,7 @@
 
 \subsection{P1 -- Seismic Event Detection \& Rapid Notification (BPMN)}
 \label{app:p1-detect}
-\Cref{fig:p1-detect} shows how a recorded earthquake leads to alerts; P1 is modelled but not implemented.
+\Cref{fig:p1-detect} shows how a recorded earthquake leads to alerts. P1 is modelled but not implemented.
 In the ShakeAlert branch, the EPIC, FinDer and GFAST-PGD algorithms process the sensor data, their estimates are
 combined into one solution, the expected ground motion is computed, and a message is published if it meets the
 publication thresholds \cite{shakealert_algorithms}. Licensed delivery partners receive these messages and alert
@@ -12,9 +12,9 @@ the public. In a parallel branch, the National Earthquake Information Center (NE
 \cite{usgs_neic}, and PAGER estimates the impact from the population exposed to shaking. Its green, yellow, orange
 and red levels indicate the scale of response needed and are not public warning levels \cite{usgs_pager_bg}.
 An alerting authority, i.e.\ an organisation authorised to use the Integrated Public Alert \& Warning System
-(IPAWS) \cite{fema_alerting}, decides whether to warn the public. IPAWS authenticates the message, which uses the
+(IPAWS), decides whether to warn the public. IPAWS authenticates the message, which uses the
 Common Alerting Protocol, and distributes it through Wireless Emergency Alerts (WEA), the Emergency Alert System
-(EAS) and NOAA Weather Radio \cite{fema_ipaws_open}.
+(EAS) and NOAA Weather Radio \cite{fema_ipaws}.
 
 The following are our modelling assumptions and are not taken from the sources: the message flow from NEIC/PAGER
 to the alerting authority, the absence of a human approval step before ShakeAlert publishes, the strictly
