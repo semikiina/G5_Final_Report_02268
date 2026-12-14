@@ -84,7 +84,7 @@ P6 Recover & \textbf{BPMN}\,(changed) & See below. \\
 \paragraph{Why P6 was changed from DCR to BPMN.}
 P6 was first modelled in DCR. On review, FEMA's Individual Assistance procedure turned out to be
 a regulated administrative workflow with a fixed backbone:
-registration $\rightarrow$ identity, ownership and insurance verification $\rightarrow$ (optional) inspection
+registration $\rightarrow$ identity, ownership and insurance verification $\rightarrow$ (optional) on-site inspection
 $\rightarrow$ eligibility decision $\rightarrow$ notification $\rightarrow$ disbursement, or an appeal within 60 days.
 Each of its variations maps directly to a BPMN construct. The independent verifications become a parallel gateway,
 the optional inspection an exclusive gateway, and the appeal a loop guarded by a 60-day timer.
@@ -121,14 +121,26 @@ P4 Deploy & Safety checks in a fixed sequence & Structural and hazmat checks in 
 % Heuristic names from Dumas et al., Fundamentals of BPM, ch. 8 \cite{dumas2018fundamentals}.
 
 \paragraph{P2 Report (BPMN).}
-\todo{AS-IS figure (optional, can go to appendix) + TO-BE BPMN figure + 2--3 lines.}
+\emph{AS-IS.} Today, incident reports from the public, dispatch centres and field teams reach the local or state
+EOC by phone, radio or e-mail, and watch-desk staff enter each one by hand in the incident log, typically
+WebEOC \cite{maine_webeoc}. Whether a report lies in the affected area, whether it repeats an incident already
+logged, and whether many reports point to the same area are all judged by people reading the log. In a large
+earthquake the volume of reports makes duplicates pile up and hotspots get noticed late \cite{veoci_duplicates}.
 
-% \begin{figure}[H]
-%   \centering
-%   \includegraphics[width=\textwidth]{p2_report_tobe.png}
-%   \caption{TO-BE BPMN: Incident Reporting \& Registration.}
-%   \label{fig:p2tobe}
-% \end{figure}
+\emph{TO-BE.} In our redesign (\cref{fig:p2tobe}), every report enters Camunda as a message. The zone check and the
+duplicate check become automated tasks backed by the CEP: out-of-zone reports are rejected, duplicates are merged
+into the existing incident, and only new incidents are registered and sent to P3. The incident coordinator no longer
+reads every report. They are involved only when the CEP detects a report cluster (three distinct registrations for
+the same earthquake and area within 10 minutes), which starts \act{Review cluster and escalate area}; the escalated
+area is then passed to P3. This applies the \emph{task automation} and \emph{triage} heuristics
+\cite{dumas2018fundamentals}: routine checks are done by the system, and only the cases that need judgement reach a person.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{p2_report_tobe.pdf}
+  \caption{TO-BE BPMN: Incident Reporting \& Registration (P2).}
+  \label{fig:p2tobe}
+\end{figure}
 
 \paragraph{P4 Deploy (DCR).}
 \Cref{fig:p4dcr} shows the TO-BE DCR graph. \act{Enter structure} requires \act{Structural assessment},
@@ -146,10 +158,13 @@ until they are done. \act{Demobilize team} requires \act{Mark search complete}.
 % =====================================================================
 \subsection{Compliance rules and conformance checking}
 \label{sec:compliance}
-For each process, a small DCR compliance graph (4--8 rules) was derived from FEMA guidance.
-Rules use abstract FEMA terms, mapped to model activities by term alignment. They were checked against event logs
-with \emph{processdoctor}. The logs are generated, not from real executions: a 0\% noise control, a 20\% noise log
-and hand-crafted deviant traces (one per rule). Full rule tables are in \cref{app:compliance}.
+For each process, a small DCR compliance graph (5--9 rules) was derived from FEMA and USGS guidance and kept
+separate from the process model. For P1--P3 the rules use the exact activity names of the models and include
+deadlines (e.g.\ a ShakeAlert message within 20\,s of the earthquake); for P4--P6 they use abstract FEMA terms,
+mapped to model activities by term alignment. The rules were checked against event logs with \emph{processdoctor}.
+The logs are generated, not from real executions: a 0\% noise control, a 20\% noise log and hand-crafted deviant
+traces (one per rule). A trace is \emph{deviant} if the process model does not accept it, and \emph{caught} if it
+breaks at least one compliance rule; coverage is caught\,/\,deviant. Full rule tables are in \cref{app:compliance}.
 
 \begin{table}[H]
 \centering\small
@@ -170,4 +185,12 @@ P6 Recover  & \todo{76} & \todo{58} & \todo{76\%} \\
 \end{table}
 % WARNING: the P4--P6 values above are ESTIMATES, not processdoctor output. Replace with real runs.
 
-\todo{2--3 sentences interpreting the table: which rules were violated most and what that means in FEMA terms.}
+For P1--P3, the 0\% logs break no rule, so the models respect their own rules, and no trace that follows the model
+was ever flagged. Coverage is below 100\% by design: the rules check only what is compliance-critical, so noise in
+other steps makes a trace deviant without breaking a rule. P2 has the highest coverage because its rules follow
+almost the whole intake flow; P1 is lowest because its rules target only a few critical points (ShakeAlert within
+20\,s, analyst review before PAGER is published, IPAWS authentication before delivery). The most frequent violations
+were a skipped analyst review (P1), an incident registered or merged without a duplicate check (P2), and a severity
+published while an override was still unjustified, or federal support requested before publication (P3). Deadlines cannot be checked on the generated logs, which
+carry no timestamps; on the time-stamped logs all deadline violations were caught (\cref{tab:p13results}).
+\todo{P4--P6 interpretation.}

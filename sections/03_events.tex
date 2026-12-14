@@ -12,7 +12,7 @@
 \textbf{Source} & \textbf{Events / data} & \textbf{Used by} \\
 \midrule
 USGS Earthquake API & Live seismic events (GeoJSON); historical archive to replay a quake & P1, P4 \\
-PDL adapter & Translates USGS messages into one simple event format & CEP \\
+PDL adapter & Translates USGS messages into a simpler format & P4 \\
 OpenFEMA API & Disaster declarations and assistance data & P3, P6 \\
 Postman (test) & Fake earthquakes, incident reports and responder steps for testing & P2, P4 \\
 \bottomrule
@@ -21,16 +21,34 @@ Postman (test) & Fake earthquakes, incident reports and responder steps for test
 \label{tab:sources}
 \end{table}
 
-\todo{Describe how each source is accessed (polling vs.\ streaming, frequency) and how the replay works for the demo.}
+\paragraph{USGS live feed (P4).} P4-Aftershock subscribes to the USGS Product Distribution Layer
+(PDL) over a WebSocket (wss://earthquake.usgs.gov/\allowbreak{}pdl/\allowbreak{}east/\allowbreak{}products/\allowbreak{}notifications/\allowbreak{}subscribe).
+Instead of polling, we receive each update the moment USGS publishes it. For every earthquake this is
+first the origin (where, when and how strong), followed by extras such as station readings
+or other reports. The adapter keeps the connection alive with a ping every
+15\,s and reconnects automatically when USGS closes it (about every two hours) or when nothing has
+arrived for 8 minutes.
+
+\paragraph{PDL adapter (P4).} usgs\_pdl\_adapter.py is small python script acting as a translation layer in front of the CEP, so that Siddhi receives one simple event format from every source (live, Postman) and contains only the event-processing logic.
+It converts each incoming message into one event with the fields productType, quakeId,
+source, status, eventType, mag, lat, lon,
+depth, eventTime and updateTime, converts text values to numbers and
+timestamps to milliseconds, and posts it to Siddhi over HTTP (:8280/quakes). No filtering is done here.
+
+\paragraph{Postman and replay (P4).} For testing, wen can use Postman to simulate earthquakes, in the same format to the same endpoint. The adapter records every raw USGS message and can replay the recording with
+-{}-replay \textless{}file\textgreater{} -{}-now, which resets each earthquake's time to ``now'' so that recorded real ones count as happening after the team arrived.
+
+\paragraph{Process events (DCR $\rightarrow$ CEP)(P4).} The CEP also consumes events from the process
+itself: every step executed in DCR is forwarded by the Deploy service to Siddhi
+(:8280/dcr-events) with the case ID, the step and the building's coordinates.
+
+\todo{OpenFEMA access (P3, P6), and Postman's use for P2 incident reports.}
 
 \subsection{Event processing}
 \label{sec:processing}
 The prototypes use Siddhi stream queries to correlate inputs and emit derived events \cite{siddhi51query}.
 For P2, we exercised the report rules with a saved feed in Siddhi Studio and tested the workflow
 handoff separately with a Siddhi runtime connected to Camunda.
-
-\paragraph{CEP agent types used.}
-\todo{Briefly map each agent type to its use: \emph{Split}, \emph{Filter}, \emph{Duplicate}, \emph{Derive}, \emph{Group}.}
 
 \paragraph{P2 -- affected-zone filtering, duplicate detection and clustering.}
 The input is a report ID, coordinates, timestamp and description. For the zone lookup,
@@ -51,6 +69,8 @@ event-time window counts distinct incident IDs per earthquake and area. At three
 registrations, Siddhi emits \act{ReportCluster} once per earthquake and area. The bridge
 forwards it to Camunda as \act{reportClusterDetected}. Camunda then opens the
 \emph{Review cluster and escalate area} task. Only new registrations contribute to the count.
+The zone check filters reports, the duplicate lookup derives a match from recent incidents,
+and the cluster query groups registrations by earthquake and area.
 
 The \act{Task2ReportClusterDemo} feed in Siddhi Studio replayed synthetic inputs and
 produced a duplicate match and a cluster of three in the console. In the separate
@@ -60,10 +80,30 @@ third distinct registration opened one coordinator task in Camunda Tasklist. The
 prototype uses synthetic earthquake zones and keeps incident state in memory.
 
 \paragraph{P4 -- aftershock near a rescue team (Siddhi CEP).}
-The agent remembers which buildings have a team on site. For each incoming quake it checks:
-is it close enough, strong enough, and after the team arrived? If all hold, it raises a single
-\act{Aftershock} alert to the Deploy service.
-\todo{Thresholds (distance, magnitude) and the Siddhi query.}
+The agent is a single Siddhi app (DeployDCR\_CEP) running in WSO2 Streaming Integrator
+Tooling 4.3.0. It has two HTTP inputs (process events from the Deploy service, earthquakes from the adapter
+or Postman), one HTTP output to the Deploy service, and two tables: the active cases
+(buildings with a team on site) and the alerts already sent. The agent remembers which buildings
+have a team on site. For each incoming earthquake it checks: is it close enough, strong enough, and after
+the team arrived? If all hold, it raises a single Aftershock alert to the Deploy service.
+
+Thresholds are set per case when the building is assigned or by default, magnitude $\geq 3.0$ within
+50\,km of the building, measured as haversine distance.
+The types of agents used, in processing order:
+\begin{itemize}
+  \item Split - process events are routed by step: Arrive on site adds the building
+        to the active cases, Assign building updates its location, and Mark search
+        complete or Demobilize team removes it.
+  \item Filter - only events of type earthquake pass.
+  \item Duplicate - each passed event goes both to the matcher and to the console log;
+        each alert goes to the Deploy service, the log and the alerts table.
+  \item Derive - each earthquake is joined with every active case and its distance to the
+        building is computed.
+  \item Filter - the quake must be strong enough, close enough and after the team arrived.
+  \item Group (event value) - alerts are keyed by (case, quake), so each earthquake fires at most
+        once per case even though USGS re-sends revised versions of the same event.
+\end{itemize}
+
 
 \paragraph{Events in/out per process.}
 \begin{table}[H]
