@@ -1,6 +1,136 @@
 \section{Compliance rules}
 \label{app:compliance}
-% Rule tables for P4-P6. Activity names match the event logs exactly (including the "Coduct" typo in P6).
+% Rule tables for P4-P6 (Cristina). Activity names match the event logs exactly (including the "Coduct" typo in P6).
+
+% Rule tables for P1-P3 (Pablo). Activity names match the models and event logs exactly.
+% Relations: condition, response (with deadline as ISO 8601 duration), exclude, milestone.
+
+\subsection{P1 -- Detect}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lXll@{}}
+\toprule
+\textbf{Rule} & \textbf{Constraint} & \textbf{DCR relation} & \textbf{Source} \\
+\midrule
+R1.1 & \act{Earthquake recorded by sensors} requires \act{Publish ShakeAlert message to alert servers} within 20\,s & response (PT20S) & \cite{usgs_ridgecrest,usgs_ofr2021} \\
+R1.2 & \act{No alert published} excludes \act{Publish ShakeAlert message to alert servers} & exclude & model \\
+R1.3 & \act{Automatically determine location and magnitude} requires \act{Analysts check the result} & response & \cite{usgs_pager} \\
+R1.4 & No \act{Publish to the web and send notifications} while \act{Analysts check the result} is pending & milestone & \cite{usgs_pager} \\
+R1.5 & \act{Decide whether to issue a public alert} before \act{Determine alert content and severity} & condition & model \\
+R1.6 & \act{No public alert issued} excludes \act{Determine alert content and severity} and \act{Create alert message} & exclude & model \\
+R1.7 & \act{Authenticate alert message} before \act{Deliver alert via WEA, EAS and NOAA Weather Radio} & condition & \cite{fema_ipaws} \\
+R1.8 & \act{Create alert message} requires \act{Deliver alert via WEA, EAS and NOAA Weather Radio} within 1\,min & response (PT1M) & \cite{usgs_lomaprieta} \\
+R1.9 & \act{Earthquake recorded by sensors} requires \act{Publish to the web and send notifications} within 30\,min & response (PT30M) & \cite{usgs_pager} \\
+\bottomrule
+\end{tabularx}
+\caption{P1 compliance rules.}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.45\textwidth]{p1_compliance_dcr.pdf}
+  \caption{P1 compliance rules as a DCR graph.}
+\end{figure}
+
+\subsection{P2 -- Report}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+\textbf{Rule} & \textbf{Constraint} & \textbf{DCR relation} \\
+\midrule
+R2.1 & \act{Incident report received} before \act{Validate location against affected zone} & condition \\
+R2.2 & \act{Incident report received} requires \act{Validate location against affected zone} within 10\,min & response (PT10M) \\
+R2.3 & \act{Validate location against affected zone} before \act{Report rejected} & condition \\
+R2.4 & \act{Validate location against affected zone} before \act{Check for duplicates (CEP)} & condition \\
+R2.5 & \act{Check for duplicates (CEP)} before \act{Register new incident} and \act{Merge with existing incident} & condition \\
+R2.6 & \act{Check for duplicates (CEP)} requires \act{Register new incident} (cancelled by a merge, R2.7) & response \\
+R2.7 & \act{Register new incident} and \act{Merge with existing incident} exclude each other and themselves & exclude \\
+R2.8 & \act{Report rejected} excludes \act{Check for duplicates (CEP)}, \act{Register new incident} and \act{Merge with existing incident} & exclude \\
+R2.9 & \act{Report cluster detected} requires \act{Review cluster and escalate area} within 30\,min & response (PT30M) \\
+\bottomrule
+\end{tabularx}
+\caption{P2 compliance rules (derived from the P2 model). R2.8 excludes every downstream activity directly,
+because in DCR a condition from an excluded activity is ignored.}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{p2_compliance_dcr.pdf}
+  \caption{P2 compliance rules as a DCR graph.}
+\end{figure}
+
+\subsection{P3 -- Assess}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lXll@{}}
+\toprule
+\textbf{Rule} & \textbf{Constraint} & \textbf{DCR relation} & \textbf{Source} \\
+\midrule
+R3.1 & \act{Severity proposed} requires \act{Publish severity confirmed} within 2\,h & response (PT2H) & \cite{colorado_da} \\
+R3.2 & \act{Review incident reports} before \act{Confirm severity} and \act{Override severity} & condition & model \\
+R3.3 & \act{Check sensor and damage data} before \act{Confirm severity} and \act{Override severity} & condition & model \\
+R3.4 & \act{Override severity} requires \act{Justify override} & response & model \\
+R3.5 & No \act{Publish severity confirmed} while \act{Justify override} is pending & milestone & model \\
+R3.6 & \act{Consult state liaison} before \act{Request federal support} & condition & \cite{fema_declared} \\
+R3.7 & \act{Publish severity confirmed} before \act{Request federal support} & condition & \cite{fema_declared} \\
+R3.8 & \act{Request federal support} before \act{Send deployment request} & condition & model \\
+R3.9 & \act{Request field reconnaissance} requires \act{Submit recon report} within 2\,h & response (PT2H) & model \\
+\bottomrule
+\end{tabularx}
+\caption{P3 compliance rules. A rule ``confirm or override, not both'' was dropped: the P3 model deliberately
+allows a new severity decision after \act{Area escalated}.}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{p3_compliance_dcr.pdf}
+  \caption{P3 compliance rules as a DCR graph.}
+\end{figure}
+
+\subsection{P1--P3 conformance results}
+Process Doctor's log generator writes no timestamps, so it flags every deadline in the generated logs; those counts
+are not valid (n.v.) and deadlines are judged on the time-stamped logs only. Processdoctor cannot generate logs from
+the guards and nesting in the P3 model, so P3's logs were generated from a flattened copy; its 0\% log ($^{*}$) was
+generated by the group's own script.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Log} & \textbf{Traces} & \textbf{Conforming} & \textbf{Partly viol.} & \textbf{Violating} & \textbf{Order viol.} & \textbf{Deadline viol.} \\
+\midrule
+P1 -- 0\% noise        & 100 & 0  & 100 & 0  & 0  & 260 (n.v.) \\
+P1 -- 20\% noise       & 100 & 2  & 72  & 26 & 64 & 240 (n.v.) \\
+P1 -- time-stamped     & 16  & 9  & 6   & 1  & 5  & 2 \\
+\midrule
+P2 -- 0\% noise        & 100 & 0  & 100 & 0  & 0  & 169 (n.v.) \\
+P2 -- 20\% noise       & 100 & 1  & 70  & 29 & 72 & 162 (n.v.) \\
+P2 -- time-stamped     & 20  & 14 & 4   & 2  & 5  & 2 \\
+\midrule
+P3 -- 0\% noise$^{*}$  & 100 & 23 & 77  & 0  & 0  & 153 (n.v.) \\
+P3 -- 20\% noise       & 100 & 1  & 84  & 15 & 57 & 182 (n.v.) \\
+P3 -- time-stamped     & 17  & 10 & 5   & 2  & 7  & 2 \\
+\bottomrule
+\end{tabular}
+\caption{P1--P3 results in processdoctor. In the time-stamped logs every correct trace conforms and every
+deliberate violation is caught, including all six deadline violations.}
+\label{tab:p13results}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l*{9}{c}c@{}}
+\toprule
+ & .1 & .2 & .3 & .4 & .5 & .6 & .7 & .8 & .9 & \textbf{Total} \\
+\midrule
+P1 & 5/5 & 3/3 & 13/13 & 11/11 & 4/4 & 6/4 & 10/9 & 9/9 & 3/3 & \textbf{64/39} \\
+P2 & 5/5 & 13/13 & 9/9 & 8/8 & 15/15 & 3/3 & 5/5 & 0/0 & 14/14 & \textbf{72/48} \\
+P3 & 2/2 & 7/6 & 9/7 & 8/8 & 9/9 & 1/1 & 9/9 & 5/5 & 7/7 & \textbf{57/37} \\
+\bottomrule
+\end{tabular}
+\caption{Order violations per rule in the 20\% noise logs (violations\,/\,traces affected).}
+\end{table}
 
 \subsection{P4 -- Deploy}
 \begin{table}[H]
