@@ -40,10 +40,13 @@ transport, and shelter staff register, screen and house households until the eva
 the Shelter Field Guide prescribe a procedural flow whose variations (medical referral, overflow, aftershock check)
 are explicit decisions, so BPMN fits.
 
-\textbf{P6 Recover (BPMN).} After a major disaster declaration, FEMA opens Individual Assistance registration,
-verifies identity, insurance and ownership, may inspect the home, decides eligibility and disburses assistance, with
-a 60-day appeal. It was first modelled in DCR but is a regulated workflow with a fixed backbone, so it was remodelled
-in BPMN (\cref{sec:p6comparison}).
+\textbf{P6 Recover (BPMN).}\label{sec:p6comparison} After a major disaster declaration, FEMA opens Individual
+Assistance registration, verifies identity, insurance and ownership, may inspect the home, decides eligibility and
+disburses assistance, with a 60-day appeal. We first modelled P6 in DCR (\cref{fig:p6-recovery-dcr}), but almost
+every step depends on the one before, so the graph became a chain of conditions blocking each other, and it still
+allowed deciding eligibility before identity was verified. The procedure is a regulated workflow with a fixed
+backbone, which BPMN shows directly: the verifications as a parallel gateway, the optional inspection as an
+exclusive gateway and the appeal as a loop with a 60-day timer.
 
 \subsection{Stakeholders}
 \label{sec:stakeholders}
@@ -162,15 +165,6 @@ Victim rescue & Sub-process: it cannot be started through the DCR REST API, and 
   \caption{P4 Deploy TO-BE DCR model. Shaded activities are new compared with the first draft.}
   \label{fig:p4dcr}
 \end{figure}
-
-\subsubsection{P6: from DCR to BPMN}
-\label{sec:p6comparison}
-P6 was first modelled in DCR (\cref{fig:p6-recovery-dcr}). FEMA's Individual Assistance procedure, however, has a
-fixed backbone: registration, verification, an optional inspection, an eligibility decision, notification and
-disbursement, or an appeal within 60 days. Each variation maps directly to a BPMN construct: the independent
-verifications to a parallel gateway, the optional inspection to an exclusive gateway and the appeal to a loop with a
-60-day timer. The DCR version also allowed deciding eligibility before identity was verified, so both the AS-IS and
-the TO-BE models of P6 are in BPMN.
 
 % =====================================================================
 \subsection{Compliance rules and conformance checking}
