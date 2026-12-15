@@ -74,19 +74,20 @@ The model follows ESF~\#6~\cite{fema_esf6}, the Shelter Field Guide~\cite{fema_p
 \end{figure}
 
 \subsubsection{TO-BE}
-\Cref{fig:p5-tobe} shows our redesign, based on the seven process modelling guidelines (7PMG)~\cite{mendling2010_7pmg}
-and the redesign heuristics of Dumas et al. The duplicated \act{Open overflow shelter} is
-replaced by a call activity that reuses \act{Open shelter}, and the two alternative public notices become one task (G1,
-task composition). Registration writes to a shared shelter registry, so the EOC sees occupancy live: the daily report
-disappears, and overflow handling starts at 90\,\% occupancy instead of when the shelter is already full (integral
-technology, task elimination). Health screening comes before registration, so medical cases are referred at the door
-(resequencing). The aftershock check is triggered by the CEP alert, as in P4. \act{Admit household} now has one end
-event and properly nested gateways (G3, G4), and all sub-processes and tasks have verb-object labels (G6).
+\Cref{fig:p5-tobe} shows our redesign, based on established process modelling guidelines and common
+redesign heuristics. To keep the model small and free of redundancy, the duplicated `Open overflow shelter'
+is replaced by a call activity that reuses `Open shelter'. The two alternative public notices are
+merged into one task. Registration writes to a shared shelter registry, so the EOC sees occupancy live.
+This removes the daily report, and overflow handling starts at 90\,\% occupancy instead of when the
+shelter is already full. Health screening now comes before registration, so medical cases are referred
+at the door. The aftershock check is triggered by the CEP alert, as in P4. `Admit household' now has a
+single end event and well-structured, properly nested gateways, and all tasks and sub-processes use
+verb-object labels for clarity.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=1\linewidth]{figures/05_Shelter_BPMN_TOBE.pdf}
-    \caption{P5 Shelter TO-BE BPMN. Shaded elements are new or changed compared with the AS-IS. The editable source is \act{models/05\_Shelter\_BPMN\_TOBE.bpmn}.}
+    \caption{P5 Shelter TO-BE BPMN. Shaded elements are new or changed compared with the AS-IS.
     \label{fig:p5-tobe}
 \end{figure}
 
