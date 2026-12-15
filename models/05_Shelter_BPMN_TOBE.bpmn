@@ -1,0 +1,871 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" id="Defs_Shelter_TOBE" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collab_Shelter_TOBE">
+    <bpmn:participant id="P_FEMA" name="FEMA" />
+    <bpmn:participant id="P_Other" name="Other processes (Detect, Assess, Deploy, Recover)" />
+    <bpmn:participant id="P_Public" name="Public / evacuees" />
+    <bpmn:participant id="P_EOC" name="Emergency Operations Center" processRef="Proc_EOC" />
+    <bpmn:participant id="P_Eval" name="Building safety evaluators" />
+    <bpmn:participant id="P_Shelter" name="Shelter" processRef="Proc_Shelter" />
+    <bpmn:messageFlow id="MF_P_Other_E_Start" name="Impact assessment" sourceRef="P_Other" targetRef="E_Start" />
+    <bpmn:messageFlow id="MF_E_Notify_P_Public" name="Evacuation order / shelter-in-place advice" sourceRef="E_Notify" targetRef="P_Public" />
+    <bpmn:messageFlow id="MF_P_Other_A_Start" name="Aftershock alert (CEP)" sourceRef="P_Other" targetRef="A_Start" />
+    <bpmn:messageFlow id="MF_OS_Inspect_P_Eval" name="Inspection request" sourceRef="OS_Inspect" targetRef="P_Eval" />
+    <bpmn:messageFlow id="MF_P_Eval_OS_Result" name="Inspection result" sourceRef="P_Eval" targetRef="OS_Result" />
+    <bpmn:messageFlow id="MF_OS_Activate_S_Start" name="Activation" sourceRef="OS_Activate" targetRef="S_Start" />
+    <bpmn:messageFlow id="MF_A_Request_P_Eval" name="Re-inspection request" sourceRef="A_Request" targetRef="P_Eval" />
+    <bpmn:messageFlow id="MF_P_Eval_A_Result" name="Inspection result" sourceRef="P_Eval" targetRef="A_Result" />
+    <bpmn:messageFlow id="MF_A_Reloc_O_Start" name="Relocation request" sourceRef="A_Reloc" targetRef="O_Start" />
+    <bpmn:messageFlow id="MF_H_Register_O_Start" name="Live occupancy (alert at 90%)" sourceRef="H_Register" targetRef="O_Start" />
+    <bpmn:messageFlow id="MF_O_Hotel_P_FEMA" name="Hotel sheltering request" sourceRef="O_Hotel" targetRef="P_FEMA" />
+    <bpmn:messageFlow id="MF_O_Assign_P_Shelter" name="Overflow site" sourceRef="O_Assign" targetRef="P_Shelter" />
+    <bpmn:messageFlow id="MF_P_Other_E_Cleared" name="Area safe" sourceRef="P_Other" targetRef="E_Cleared" />
+    <bpmn:messageFlow id="MF_E_Lift_P_Public" name="Order lifted" sourceRef="E_Lift" targetRef="P_Public" />
+    <bpmn:messageFlow id="MF_E_Lift_S_Lifted" name="Order lifted" sourceRef="E_Lift" targetRef="S_Lifted" />
+    <bpmn:messageFlow id="MF_S_End_E_Closed" name="Closure report" sourceRef="S_End" targetRef="E_Closed" />
+    <bpmn:messageFlow id="MF_E_Handoff_P_Other" name="Displaced household records" sourceRef="E_Handoff" targetRef="P_Other" />
+  </bpmn:collaboration>
+  <bpmn:process id="Proc_EOC" isExecutable="false">
+    <bpmn:laneSet id="LS_EOC">
+      <bpmn:lane id="L_Policy" name="Elected officials">
+        <bpmn:flowNodeRef>E_Decide</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Notify</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Cleared</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Lift</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_Transport" name="Transportation">
+        <bpmn:flowNodeRef>E_Transport</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Dispatch</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_MassCare" name="Mass care">
+        <bpmn:flowNodeRef>E_Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Demand</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Split</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Open</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Join</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Closed</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_Handoff</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_End</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_SubOverflow</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="E_Start" name="Impact assessment received">
+      <bpmn:outgoing>Flow_E_Start_E_Demand</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="E_Start_def" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="E_Demand" name="Estimate shelter demand">
+      <bpmn:incoming>Flow_E_Start_E_Demand</bpmn:incoming>
+      <bpmn:outgoing>Flow_E_Demand_E_Decide</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="E_Decide" name="Decide protective action">
+      <bpmn:incoming>Flow_E_Demand_E_Decide</bpmn:incoming>
+      <bpmn:outgoing>Flow_E_Decide_E_Notify</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="E_Notify" name="Notify public of protective action">
+      <bpmn:incoming>Flow_E_Decide_E_Notify</bpmn:incoming>
+      <bpmn:outgoing>Flow_E_Notify_E_Split</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:parallelGateway id="E_Split">
+      <bpmn:incoming>Flow_E_Notify_E_Split</bpmn:incoming>
+      <bpmn:outgoing>Flow_E_Split_E_Open</bpmn:outgoing>
+      <bpmn:outgoing>Flow_E_Split_E_Transport</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:subProcess id="E_Open" name="Open shelter">
+      <bpmn:incoming>Flow_E_Split_E_Open</bpmn:incoming>
+      <bpmn:outgoing>Flow_E_Open_E_Join</bpmn:outgoing>
+      <bpmn:startEvent id="OS_Start" name="Shelter needed">
+        <bpmn:outgoing>Flow_OS_Start_OS_Select</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:userTask id="OS_Select" name="Select facility">
+        <bpmn:incoming>Flow_OS_Start_OS_Select</bpmn:incoming>
+        <bpmn:incoming>Flow_OS_Gw_OS_Select</bpmn:incoming>
+        <bpmn:outgoing>Flow_OS_Select_OS_Inspect</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:sendTask id="OS_Inspect" name="Request safety inspection">
+        <bpmn:incoming>Flow_OS_Select_OS_Inspect</bpmn:incoming>
+        <bpmn:outgoing>Flow_OS_Inspect_OS_Result</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:intermediateCatchEvent id="OS_Result" name="Inspection result">
+        <bpmn:incoming>Flow_OS_Inspect_OS_Result</bpmn:incoming>
+        <bpmn:outgoing>Flow_OS_Result_OS_Gw</bpmn:outgoing>
+        <bpmn:messageEventDefinition id="OS_Result_def" />
+      </bpmn:intermediateCatchEvent>
+      <bpmn:exclusiveGateway id="OS_Gw" name="Safe to occupy?">
+        <bpmn:incoming>Flow_OS_Result_OS_Gw</bpmn:incoming>
+        <bpmn:outgoing>Flow_OS_Gw_OS_Activate</bpmn:outgoing>
+        <bpmn:outgoing>Flow_OS_Gw_OS_Select</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:sendTask id="OS_Activate" name="Activate shelter team">
+        <bpmn:incoming>Flow_OS_Gw_OS_Activate</bpmn:incoming>
+        <bpmn:outgoing>Flow_OS_Activate_OS_End</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="OS_End" name="Shelter activated">
+        <bpmn:incoming>Flow_OS_Activate_OS_End</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_OS_Start_OS_Select" sourceRef="OS_Start" targetRef="OS_Select" />
+      <bpmn:sequenceFlow id="Flow_OS_Select_OS_Inspect" sourceRef="OS_Select" targetRef="OS_Inspect" />
+      <bpmn:sequenceFlow id="Flow_OS_Inspect_OS_Result" sourceRef="OS_Inspect" targetRef="OS_Result" />
+      <bpmn:sequenceFlow id="Flow_OS_Result_OS_Gw" sourceRef="OS_Result" targetRef="OS_Gw" />
+      <bpmn:sequenceFlow id="Flow_OS_Gw_OS_Activate" name="yes" sourceRef="OS_Gw" targetRef="OS_Activate" />
+      <bpmn:sequenceFlow id="Flow_OS_Gw_OS_Select" name="no" sourceRef="OS_Gw" targetRef="OS_Select" />
+      <bpmn:sequenceFlow id="Flow_OS_Activate_OS_End" sourceRef="OS_Activate" targetRef="OS_End" />
+    </bpmn:subProcess>
+    <bpmn:userTask id="E_Transport" name="Arrange evacuee transport">
+      <bpmn:incoming>Flow_E_Split_E_Transport</bpmn:incoming>
+      <bpmn:outgoing>Flow_E_Transport_E_Join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:parallelGateway id="E_Join">
+      <bpmn:incoming>Flow_E_Open_E_Join</bpmn:incoming>
+      <bpmn:incoming>Flow_E_Transport_E_Join</bpmn:incoming>
+      <bpmn:outgoing>Flow_E_Join_E_Dispatch</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:userTask id="E_Dispatch" name="Route evacuees to free shelters">
+      <bpmn:incoming>Flow_E_Join_E_Dispatch</bpmn:incoming>
+      <bpmn:outgoing>Flow_E_Dispatch_E_Cleared</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:intermediateCatchEvent id="E_Cleared" name="Area safe for return">
+      <bpmn:incoming>Flow_E_Dispatch_E_Cleared</bpmn:incoming>
+      <bpmn:outgoing>Flow_E_Cleared_E_Lift</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="E_Cleared_def" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="E_Lift" name="Lift evacuation order">
+      <bpmn:incoming>Flow_E_Cleared_E_Lift</bpmn:incoming>
+      <bpmn:outgoing>Flow_E_Lift_E_Closed</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="E_Closed" name="Shelter closed">
+      <bpmn:incoming>Flow_E_Lift_E_Closed</bpmn:incoming>
+      <bpmn:outgoing>Flow_E_Closed_E_Handoff</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="E_Closed_def" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="E_Handoff" name="Hand off to Recover">
+      <bpmn:incoming>Flow_E_Closed_E_Handoff</bpmn:incoming>
+      <bpmn:outgoing>Flow_E_Handoff_E_End</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="E_End" name="Sheltering ended">
+      <bpmn:incoming>Flow_E_Handoff_E_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:subProcess id="E_SubOverflow" name="Handle shelter overflow" triggeredByEvent="true">
+      <bpmn:startEvent id="O_Start" name="Overflow alert" isInterrupting="false">
+        <bpmn:outgoing>Flow_O_Start_O_Gw</bpmn:outgoing>
+        <bpmn:messageEventDefinition id="O_Start_def" />
+      </bpmn:startEvent>
+      <bpmn:exclusiveGateway id="O_Gw" name="Other facility available?">
+        <bpmn:incoming>Flow_O_Start_O_Gw</bpmn:incoming>
+        <bpmn:outgoing>Flow_O_Gw_O_Hotel</bpmn:outgoing>
+        <bpmn:outgoing>Flow_O_Gw_O_Call</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:sendTask id="O_Hotel" name="Request hotel sheltering">
+        <bpmn:incoming>Flow_O_Gw_O_Hotel</bpmn:incoming>
+        <bpmn:outgoing>Flow_O_Hotel_O_Merge</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:callActivity id="O_Call" name="Open shelter">
+        <bpmn:incoming>Flow_O_Gw_O_Call</bpmn:incoming>
+        <bpmn:outgoing>Flow_O_Call_O_Merge</bpmn:outgoing>
+      </bpmn:callActivity>
+      <bpmn:exclusiveGateway id="O_Merge">
+        <bpmn:incoming>Flow_O_Hotel_O_Merge</bpmn:incoming>
+        <bpmn:incoming>Flow_O_Call_O_Merge</bpmn:incoming>
+        <bpmn:outgoing>Flow_O_Merge_O_Assign</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:sendTask id="O_Assign" name="Assign overflow site">
+        <bpmn:incoming>Flow_O_Merge_O_Assign</bpmn:incoming>
+        <bpmn:outgoing>Flow_O_Assign_O_End</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="O_End" name="Overflow handled">
+        <bpmn:incoming>Flow_O_Assign_O_End</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_O_Start_O_Gw" sourceRef="O_Start" targetRef="O_Gw" />
+      <bpmn:sequenceFlow id="Flow_O_Gw_O_Hotel" name="no" sourceRef="O_Gw" targetRef="O_Hotel" />
+      <bpmn:sequenceFlow id="Flow_O_Gw_O_Call" name="yes" sourceRef="O_Gw" targetRef="O_Call" />
+      <bpmn:sequenceFlow id="Flow_O_Hotel_O_Merge" sourceRef="O_Hotel" targetRef="O_Merge" />
+      <bpmn:sequenceFlow id="Flow_O_Call_O_Merge" sourceRef="O_Call" targetRef="O_Merge" />
+      <bpmn:sequenceFlow id="Flow_O_Merge_O_Assign" sourceRef="O_Merge" targetRef="O_Assign" />
+      <bpmn:sequenceFlow id="Flow_O_Assign_O_End" sourceRef="O_Assign" targetRef="O_End" />
+    </bpmn:subProcess>
+    <bpmn:sequenceFlow id="Flow_E_Start_E_Demand" sourceRef="E_Start" targetRef="E_Demand" />
+    <bpmn:sequenceFlow id="Flow_E_Demand_E_Decide" sourceRef="E_Demand" targetRef="E_Decide" />
+    <bpmn:sequenceFlow id="Flow_E_Decide_E_Notify" sourceRef="E_Decide" targetRef="E_Notify" />
+    <bpmn:sequenceFlow id="Flow_E_Notify_E_Split" sourceRef="E_Notify" targetRef="E_Split" />
+    <bpmn:sequenceFlow id="Flow_E_Split_E_Open" sourceRef="E_Split" targetRef="E_Open" />
+    <bpmn:sequenceFlow id="Flow_E_Split_E_Transport" sourceRef="E_Split" targetRef="E_Transport" />
+    <bpmn:sequenceFlow id="Flow_E_Open_E_Join" sourceRef="E_Open" targetRef="E_Join" />
+    <bpmn:sequenceFlow id="Flow_E_Transport_E_Join" sourceRef="E_Transport" targetRef="E_Join" />
+    <bpmn:sequenceFlow id="Flow_E_Join_E_Dispatch" sourceRef="E_Join" targetRef="E_Dispatch" />
+    <bpmn:sequenceFlow id="Flow_E_Dispatch_E_Cleared" sourceRef="E_Dispatch" targetRef="E_Cleared" />
+    <bpmn:sequenceFlow id="Flow_E_Cleared_E_Lift" sourceRef="E_Cleared" targetRef="E_Lift" />
+    <bpmn:sequenceFlow id="Flow_E_Lift_E_Closed" sourceRef="E_Lift" targetRef="E_Closed" />
+    <bpmn:sequenceFlow id="Flow_E_Closed_E_Handoff" sourceRef="E_Closed" targetRef="E_Handoff" />
+    <bpmn:sequenceFlow id="Flow_E_Handoff_E_End" sourceRef="E_Handoff" targetRef="E_End" />
+  </bpmn:process>
+  <bpmn:process id="Proc_Shelter" isExecutable="false">
+    <bpmn:startEvent id="S_Start" name="Shelter activated">
+      <bpmn:outgoing>Flow_S_Start_S_Setup</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="S_Start_def" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="S_Setup" name="Set up shelter">
+      <bpmn:incoming>Flow_S_Start_S_Setup</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_Setup_S_Lifted</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:intermediateCatchEvent id="S_Lifted" name="Evacuation order lifted">
+      <bpmn:incoming>Flow_S_Setup_S_Lifted</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_Lifted_S_Close</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="S_Lifted_def" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="S_Close" name="Close shelter">
+      <bpmn:incoming>Flow_S_Lifted_S_Close</bpmn:incoming>
+      <bpmn:outgoing>Flow_S_Close_S_End</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="S_End" name="Closure reported">
+      <bpmn:incoming>Flow_S_Close_S_End</bpmn:incoming>
+      <bpmn:messageEventDefinition id="S_End_def" />
+    </bpmn:endEvent>
+    <bpmn:subProcess id="S_SubAfter" name="Check shelter after aftershock" triggeredByEvent="true">
+      <bpmn:startEvent id="A_Start" name="Aftershock alert" isInterrupting="false">
+        <bpmn:outgoing>Flow_A_Start_A_Request</bpmn:outgoing>
+        <bpmn:messageEventDefinition id="A_Start_def" />
+      </bpmn:startEvent>
+      <bpmn:sendTask id="A_Request" name="Request re-inspection">
+        <bpmn:incoming>Flow_A_Start_A_Request</bpmn:incoming>
+        <bpmn:outgoing>Flow_A_Request_A_Result</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:intermediateCatchEvent id="A_Result" name="Inspection result">
+        <bpmn:incoming>Flow_A_Request_A_Result</bpmn:incoming>
+        <bpmn:outgoing>Flow_A_Result_A_Gw</bpmn:outgoing>
+        <bpmn:messageEventDefinition id="A_Result_def" />
+      </bpmn:intermediateCatchEvent>
+      <bpmn:exclusiveGateway id="A_Gw" name="Still safe?">
+        <bpmn:incoming>Flow_A_Result_A_Gw</bpmn:incoming>
+        <bpmn:outgoing>Flow_A_Gw_A_EndOk</bpmn:outgoing>
+        <bpmn:outgoing>Flow_A_Gw_A_Evac</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:endEvent id="A_EndOk" name="Shelter stays open">
+        <bpmn:incoming>Flow_A_Gw_A_EndOk</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:userTask id="A_Evac" name="Evacuate shelter">
+        <bpmn:incoming>Flow_A_Gw_A_Evac</bpmn:incoming>
+        <bpmn:outgoing>Flow_A_Evac_A_Reloc</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:sendTask id="A_Reloc" name="Request relocation">
+        <bpmn:incoming>Flow_A_Evac_A_Reloc</bpmn:incoming>
+        <bpmn:outgoing>Flow_A_Reloc_A_Term</bpmn:outgoing>
+      </bpmn:sendTask>
+      <bpmn:endEvent id="A_Term" name="Shelter closed">
+        <bpmn:incoming>Flow_A_Reloc_A_Term</bpmn:incoming>
+        <bpmn:terminateEventDefinition id="A_Term_def" />
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_A_Start_A_Request" sourceRef="A_Start" targetRef="A_Request" />
+      <bpmn:sequenceFlow id="Flow_A_Request_A_Result" sourceRef="A_Request" targetRef="A_Result" />
+      <bpmn:sequenceFlow id="Flow_A_Result_A_Gw" sourceRef="A_Result" targetRef="A_Gw" />
+      <bpmn:sequenceFlow id="Flow_A_Gw_A_EndOk" name="yes" sourceRef="A_Gw" targetRef="A_EndOk" />
+      <bpmn:sequenceFlow id="Flow_A_Gw_A_Evac" name="no" sourceRef="A_Gw" targetRef="A_Evac" />
+      <bpmn:sequenceFlow id="Flow_A_Evac_A_Reloc" sourceRef="A_Evac" targetRef="A_Reloc" />
+      <bpmn:sequenceFlow id="Flow_A_Reloc_A_Term" sourceRef="A_Reloc" targetRef="A_Term" />
+    </bpmn:subProcess>
+    <bpmn:subProcess id="S_SubHouse" name="Admit household" triggeredByEvent="true">
+      <bpmn:startEvent id="H_Start" name="Household arrives" isInterrupting="false">
+        <bpmn:outgoing>Flow_H_Start_H_Screen</bpmn:outgoing>
+        <bpmn:messageEventDefinition id="H_Start_def" />
+      </bpmn:startEvent>
+      <bpmn:userTask id="H_Screen" name="Screen health and needs">
+        <bpmn:incoming>Flow_H_Start_H_Screen</bpmn:incoming>
+        <bpmn:outgoing>Flow_H_Screen_H_GwMed</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:exclusiveGateway id="H_GwMed" name="Needs medical care?">
+        <bpmn:incoming>Flow_H_Screen_H_GwMed</bpmn:incoming>
+        <bpmn:outgoing>Flow_H_GwMed_H_Register</bpmn:outgoing>
+        <bpmn:outgoing>Flow_H_GwMed_H_Refer</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:userTask id="H_Register" name="Register household in shelter registry">
+        <bpmn:incoming>Flow_H_GwMed_H_Register</bpmn:incoming>
+        <bpmn:outgoing>Flow_H_Register_H_GwBed</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:exclusiveGateway id="H_GwBed" name="Bed available?">
+        <bpmn:incoming>Flow_H_Register_H_GwBed</bpmn:incoming>
+        <bpmn:outgoing>Flow_H_GwBed_H_Assign</bpmn:outgoing>
+        <bpmn:outgoing>Flow_H_GwBed_H_Direct</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:userTask id="H_Assign" name="Assign bed and support">
+        <bpmn:incoming>Flow_H_GwBed_H_Assign</bpmn:incoming>
+        <bpmn:outgoing>Flow_H_Assign_H_Merge1</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:userTask id="H_Direct" name="Direct household to overflow site">
+        <bpmn:incoming>Flow_H_GwBed_H_Direct</bpmn:incoming>
+        <bpmn:outgoing>Flow_H_Direct_H_Merge1</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:userTask id="H_Refer" name="Refer to medical shelter">
+        <bpmn:incoming>Flow_H_GwMed_H_Refer</bpmn:incoming>
+        <bpmn:outgoing>Flow_H_Refer_H_Merge2</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:exclusiveGateway id="H_Merge1">
+        <bpmn:incoming>Flow_H_Assign_H_Merge1</bpmn:incoming>
+        <bpmn:incoming>Flow_H_Direct_H_Merge1</bpmn:incoming>
+        <bpmn:outgoing>Flow_H_Merge1_H_Merge2</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:exclusiveGateway id="H_Merge2">
+        <bpmn:incoming>Flow_H_Merge1_H_Merge2</bpmn:incoming>
+        <bpmn:incoming>Flow_H_Refer_H_Merge2</bpmn:incoming>
+        <bpmn:outgoing>Flow_H_Merge2_H_End</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:endEvent id="H_End" name="Household placed">
+        <bpmn:incoming>Flow_H_Merge2_H_End</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_H_Start_H_Screen" sourceRef="H_Start" targetRef="H_Screen" />
+      <bpmn:sequenceFlow id="Flow_H_Screen_H_GwMed" sourceRef="H_Screen" targetRef="H_GwMed" />
+      <bpmn:sequenceFlow id="Flow_H_GwMed_H_Register" name="no" sourceRef="H_GwMed" targetRef="H_Register" />
+      <bpmn:sequenceFlow id="Flow_H_GwMed_H_Refer" name="yes" sourceRef="H_GwMed" targetRef="H_Refer" />
+      <bpmn:sequenceFlow id="Flow_H_Register_H_GwBed" sourceRef="H_Register" targetRef="H_GwBed" />
+      <bpmn:sequenceFlow id="Flow_H_GwBed_H_Assign" name="yes" sourceRef="H_GwBed" targetRef="H_Assign" />
+      <bpmn:sequenceFlow id="Flow_H_GwBed_H_Direct" name="no" sourceRef="H_GwBed" targetRef="H_Direct" />
+      <bpmn:sequenceFlow id="Flow_H_Assign_H_Merge1" sourceRef="H_Assign" targetRef="H_Merge1" />
+      <bpmn:sequenceFlow id="Flow_H_Direct_H_Merge1" sourceRef="H_Direct" targetRef="H_Merge1" />
+      <bpmn:sequenceFlow id="Flow_H_Merge1_H_Merge2" sourceRef="H_Merge1" targetRef="H_Merge2" />
+      <bpmn:sequenceFlow id="Flow_H_Refer_H_Merge2" sourceRef="H_Refer" targetRef="H_Merge2" />
+      <bpmn:sequenceFlow id="Flow_H_Merge2_H_End" sourceRef="H_Merge2" targetRef="H_End" />
+    </bpmn:subProcess>
+    <bpmn:sequenceFlow id="Flow_S_Start_S_Setup" sourceRef="S_Start" targetRef="S_Setup" />
+    <bpmn:sequenceFlow id="Flow_S_Setup_S_Lifted" sourceRef="S_Setup" targetRef="S_Lifted" />
+    <bpmn:sequenceFlow id="Flow_S_Lifted_S_Close" sourceRef="S_Lifted" targetRef="S_Close" />
+    <bpmn:sequenceFlow id="Flow_S_Close_S_End" sourceRef="S_Close" targetRef="S_End" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Collab_Shelter_TOBE">
+      <bpmndi:BPMNShape id="P_FEMA_di" bpmnElement="P_FEMA" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="3150" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_Other_di" bpmnElement="P_Other" isHorizontal="true">
+        <dc:Bounds x="160" y="160" width="3150" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_Public_di" bpmnElement="P_Public" isHorizontal="true">
+        <dc:Bounds x="160" y="240" width="3150" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_EOC_di" bpmnElement="P_EOC" isHorizontal="true">
+        <dc:Bounds x="160" y="320" width="3150" height="760" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_Eval_di" bpmnElement="P_Eval" isHorizontal="true">
+        <dc:Bounds x="160" y="1100" width="3150" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_Shelter_di" bpmnElement="P_Shelter" isHorizontal="true">
+        <dc:Bounds x="160" y="1180" width="3150" height="520" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_Policy_di" bpmnElement="L_Policy" isHorizontal="true">
+        <dc:Bounds x="190" y="320" width="3120" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_Transport_di" bpmnElement="L_Transport" isHorizontal="true">
+        <dc:Bounds x="190" y="500" width="3120" height="130" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_MassCare_di" bpmnElement="L_MassCare" isHorizontal="true">
+        <dc:Bounds x="190" y="630" width="3120" height="450" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Start_di" bpmnElement="E_Start">
+        <dc:Bounds x="232.0" y="717.0" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="210.0" y="757.0" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Demand_di" bpmnElement="E_Demand">
+        <dc:Bounds x="300" y="695" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Decide_di" bpmnElement="E_Decide">
+        <dc:Bounds x="450" y="370" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Notify_di" bpmnElement="E_Notify" bioc:fill="#e8eef7" color:background-color="#e8eef7">
+        <dc:Bounds x="600" y="370" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Split_di" bpmnElement="E_Split">
+        <dc:Bounds x="735.0" y="710.0" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Open_di" bpmnElement="E_Open" isExpanded="true">
+        <dc:Bounds x="840" y="650" width="730" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Transport_di" bpmnElement="E_Transport">
+        <dc:Bounds x="1160" y="525" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Join_di" bpmnElement="E_Join">
+        <dc:Bounds x="1615.0" y="710.0" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Dispatch_di" bpmnElement="E_Dispatch" bioc:fill="#e8eef7" color:background-color="#e8eef7">
+        <dc:Bounds x="1730" y="525" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Cleared_di" bpmnElement="E_Cleared">
+        <dc:Bounds x="2632.0" y="392.0" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2610.0" y="432.0" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Lift_di" bpmnElement="E_Lift">
+        <dc:Bounds x="2720" y="370" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Closed_di" bpmnElement="E_Closed">
+        <dc:Bounds x="2992.0" y="717.0" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2970.0" y="686.0" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_Handoff_di" bpmnElement="E_Handoff">
+        <dc:Bounds x="3080" y="695" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_End_di" bpmnElement="E_End">
+        <dc:Bounds x="3222.0" y="717.0" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="3200.0" y="757.0" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="OS_Start_di" bpmnElement="OS_Start">
+        <dc:Bounds x="857.0" y="717.0" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="835.0" y="757.0" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="OS_Select_di" bpmnElement="OS_Select">
+        <dc:Bounds x="930" y="695" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="OS_Inspect_di" bpmnElement="OS_Inspect">
+        <dc:Bounds x="1070" y="695" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="OS_Result_di" bpmnElement="OS_Result">
+        <dc:Bounds x="1212.0" y="717.0" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1195.0" y="686.0" width="70" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="OS_Gw_di" bpmnElement="OS_Gw" isMarkerVisible="true">
+        <dc:Bounds x="1285.0" y="710.0" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1265.0" y="764.0" width="90" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="OS_Activate_di" bpmnElement="OS_Activate">
+        <dc:Bounds x="1380" y="695" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="OS_End_di" bpmnElement="OS_End">
+        <dc:Bounds x="1512.0" y="717.0" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1490.0" y="757.0" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_SubOverflow_di" bpmnElement="E_SubOverflow" isExpanded="true" bioc:fill="#e8eef7" color:background-color="#e8eef7">
+        <dc:Bounds x="1900" y="815" width="640" height="245" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Start_di" bpmnElement="O_Start" bioc:fill="#e8eef7" color:background-color="#e8eef7">
+        <dc:Bounds x="1922.0" y="882.0" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1946" y="922" width="50" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Gw_di" bpmnElement="O_Gw" isMarkerVisible="true">
+        <dc:Bounds x="1995.0" y="875.0" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1975" y="843" width="90" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Hotel_di" bpmnElement="O_Hotel">
+        <dc:Bounds x="2090" y="860" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Call_di" bpmnElement="O_Call" bioc:fill="#e8eef7" color:background-color="#e8eef7">
+        <dc:Bounds x="2090" y="965" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Merge_di" bpmnElement="O_Merge" isMarkerVisible="true">
+        <dc:Bounds x="2245.0" y="875.0" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Assign_di" bpmnElement="O_Assign">
+        <dc:Bounds x="2330" y="860" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_End_di" bpmnElement="O_End">
+        <dc:Bounds x="2472.0" y="882.0" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2455.0" y="922.0" width="70" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Start_di" bpmnElement="S_Start">
+        <dc:Bounds x="1412.0" y="1622.0" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1390.0" y="1662.0" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Setup_di" bpmnElement="S_Setup">
+        <dc:Bounds x="1490" y="1600" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Lifted_di" bpmnElement="S_Lifted">
+        <dc:Bounds x="2752.0" y="1622.0" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2730.0" y="1662.0" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Close_di" bpmnElement="S_Close">
+        <dc:Bounds x="2840" y="1600" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_End_di" bpmnElement="S_End">
+        <dc:Bounds x="2992.0" y="1622.0" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2970.0" y="1662.0" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_SubAfter_di" bpmnElement="S_SubAfter" isExpanded="true" bioc:fill="#e8eef7" color:background-color="#e8eef7">
+        <dc:Bounds x="535" y="1195" width="770" height="240" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A_Start_di" bpmnElement="A_Start" bioc:fill="#e8eef7" color:background-color="#e8eef7">
+        <dc:Bounds x="557.0" y="1262.0" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="535.0" y="1302.0" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A_Request_di" bpmnElement="A_Request">
+        <dc:Bounds x="625" y="1240" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A_Result_di" bpmnElement="A_Result">
+        <dc:Bounds x="782.0" y="1262.0" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="760.0" y="1302.0" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A_Gw_di" bpmnElement="A_Gw" isMarkerVisible="true">
+        <dc:Bounds x="855.0" y="1255.0" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="850" y="1235" width="60" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A_EndOk_di" bpmnElement="A_EndOk">
+        <dc:Bounds x="952.0" y="1262.0" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="940.0" y="1302.0" width="60" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A_Evac_di" bpmnElement="A_Evac" bioc:fill="#e8eef7" color:background-color="#e8eef7">
+        <dc:Bounds x="950" y="1335" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A_Reloc_di" bpmnElement="A_Reloc" bioc:fill="#e8eef7" color:background-color="#e8eef7">
+        <dc:Bounds x="1100" y="1335" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="A_Term_di" bpmnElement="A_Term">
+        <dc:Bounds x="1242.0" y="1357.0" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1225.0" y="1397.0" width="70" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_SubHouse_di" bpmnElement="S_SubHouse" isExpanded="true" bioc:fill="#e8eef7" color:background-color="#e8eef7">
+        <dc:Bounds x="1560" y="1195" width="940" height="345" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_Start_di" bpmnElement="H_Start">
+        <dc:Bounds x="1582.0" y="1277.0" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1560.0" y="1317.0" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_Screen_di" bpmnElement="H_Screen" bioc:fill="#e8eef7" color:background-color="#e8eef7">
+        <dc:Bounds x="1650" y="1255" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_GwMed_di" bpmnElement="H_GwMed" isMarkerVisible="true">
+        <dc:Bounds x="1795.0" y="1270.0" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1780" y="1238" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_Register_di" bpmnElement="H_Register" bioc:fill="#e8eef7" color:background-color="#e8eef7">
+        <dc:Bounds x="1890" y="1255" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_GwBed_di" bpmnElement="H_GwBed" isMarkerVisible="true">
+        <dc:Bounds x="2035.0" y="1270.0" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2020" y="1250" width="80" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_Assign_di" bpmnElement="H_Assign">
+        <dc:Bounds x="2130" y="1255" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_Direct_di" bpmnElement="H_Direct" bioc:fill="#e8eef7" color:background-color="#e8eef7">
+        <dc:Bounds x="2130" y="1355" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_Refer_di" bpmnElement="H_Refer">
+        <dc:Bounds x="1890" y="1450" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_Merge1_di" bpmnElement="H_Merge1" isMarkerVisible="true">
+        <dc:Bounds x="2275.0" y="1270.0" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_Merge2_di" bpmnElement="H_Merge2" isMarkerVisible="true">
+        <dc:Bounds x="2355.0" y="1270.0" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_End_di" bpmnElement="H_End" bioc:fill="#e8eef7" color:background-color="#e8eef7">
+        <dc:Bounds x="2432.0" y="1277.0" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2420.0" y="1317.0" width="60" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_E_Start_E_Demand_di" bpmnElement="Flow_E_Start_E_Demand">
+        <di:waypoint x="268" y="735" />
+        <di:waypoint x="300" y="735" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_E_Demand_E_Decide_di" bpmnElement="Flow_E_Demand_E_Decide">
+        <di:waypoint x="400" y="735" />
+        <di:waypoint x="425" y="735" />
+        <di:waypoint x="425" y="410" />
+        <di:waypoint x="450" y="410" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_E_Decide_E_Notify_di" bpmnElement="Flow_E_Decide_E_Notify">
+        <di:waypoint x="550" y="410" />
+        <di:waypoint x="600" y="410" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_E_Notify_E_Split_di" bpmnElement="Flow_E_Notify_E_Split">
+        <di:waypoint x="700" y="410" />
+        <di:waypoint x="725" y="410" />
+        <di:waypoint x="725" y="735" />
+        <di:waypoint x="735" y="735" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_E_Split_E_Open_di" bpmnElement="Flow_E_Split_E_Open">
+        <di:waypoint x="785" y="735" />
+        <di:waypoint x="840" y="735" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_E_Split_E_Transport_di" bpmnElement="Flow_E_Split_E_Transport">
+        <di:waypoint x="760" y="710" />
+        <di:waypoint x="760" y="565" />
+        <di:waypoint x="1160" y="565" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_E_Open_E_Join_di" bpmnElement="Flow_E_Open_E_Join">
+        <di:waypoint x="1570" y="735" />
+        <di:waypoint x="1615" y="735" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_E_Transport_E_Join_di" bpmnElement="Flow_E_Transport_E_Join">
+        <di:waypoint x="1260" y="565" />
+        <di:waypoint x="1640" y="565" />
+        <di:waypoint x="1640" y="710" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_E_Join_E_Dispatch_di" bpmnElement="Flow_E_Join_E_Dispatch">
+        <di:waypoint x="1665" y="735" />
+        <di:waypoint x="1780" y="735" />
+        <di:waypoint x="1780" y="605" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_E_Dispatch_E_Cleared_di" bpmnElement="Flow_E_Dispatch_E_Cleared">
+        <di:waypoint x="1830" y="565" />
+        <di:waypoint x="1860" y="565" />
+        <di:waypoint x="1860" y="410" />
+        <di:waypoint x="2632" y="410" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_E_Cleared_E_Lift_di" bpmnElement="Flow_E_Cleared_E_Lift">
+        <di:waypoint x="2668" y="410" />
+        <di:waypoint x="2720" y="410" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_E_Lift_E_Closed_di" bpmnElement="Flow_E_Lift_E_Closed">
+        <di:waypoint x="2820" y="410" />
+        <di:waypoint x="2850" y="410" />
+        <di:waypoint x="2850" y="735" />
+        <di:waypoint x="2992" y="735" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_E_Closed_E_Handoff_di" bpmnElement="Flow_E_Closed_E_Handoff">
+        <di:waypoint x="3028" y="735" />
+        <di:waypoint x="3080" y="735" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_E_Handoff_E_End_di" bpmnElement="Flow_E_Handoff_E_End">
+        <di:waypoint x="3180" y="735" />
+        <di:waypoint x="3222" y="735" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_OS_Start_OS_Select_di" bpmnElement="Flow_OS_Start_OS_Select">
+        <di:waypoint x="893" y="735" />
+        <di:waypoint x="930" y="735" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_OS_Select_OS_Inspect_di" bpmnElement="Flow_OS_Select_OS_Inspect">
+        <di:waypoint x="1030" y="735" />
+        <di:waypoint x="1070" y="735" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_OS_Inspect_OS_Result_di" bpmnElement="Flow_OS_Inspect_OS_Result">
+        <di:waypoint x="1170" y="735" />
+        <di:waypoint x="1212" y="735" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_OS_Result_OS_Gw_di" bpmnElement="Flow_OS_Result_OS_Gw">
+        <di:waypoint x="1248" y="735" />
+        <di:waypoint x="1285" y="735" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_OS_Gw_OS_Activate_di" bpmnElement="Flow_OS_Gw_OS_Activate">
+        <di:waypoint x="1335" y="735" />
+        <di:waypoint x="1380" y="735" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1342" y="715" width="20" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_OS_Gw_OS_Select_di" bpmnElement="Flow_OS_Gw_OS_Select">
+        <di:waypoint x="1310" y="710" />
+        <di:waypoint x="1310" y="684" />
+        <di:waypoint x="980" y="684" />
+        <di:waypoint x="980" y="695" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1318" y="688" width="16" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_OS_Activate_OS_End_di" bpmnElement="Flow_OS_Activate_OS_End">
+        <di:waypoint x="1480" y="735" />
+        <di:waypoint x="1512" y="735" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_Start_O_Gw_di" bpmnElement="Flow_O_Start_O_Gw">
+        <di:waypoint x="1958" y="900" />
+        <di:waypoint x="1995" y="900" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_Gw_O_Hotel_di" bpmnElement="Flow_O_Gw_O_Hotel">
+        <di:waypoint x="2045" y="900" />
+        <di:waypoint x="2090" y="900" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2052" y="882" width="16" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_Gw_O_Call_di" bpmnElement="Flow_O_Gw_O_Call">
+        <di:waypoint x="2020" y="925" />
+        <di:waypoint x="2020" y="1005" />
+        <di:waypoint x="2090" y="1005" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2026" y="958" width="20" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_Hotel_O_Merge_di" bpmnElement="Flow_O_Hotel_O_Merge">
+        <di:waypoint x="2190" y="900" />
+        <di:waypoint x="2245" y="900" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_Call_O_Merge_di" bpmnElement="Flow_O_Call_O_Merge">
+        <di:waypoint x="2190" y="1005" />
+        <di:waypoint x="2270" y="1005" />
+        <di:waypoint x="2270" y="925" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_Merge_O_Assign_di" bpmnElement="Flow_O_Merge_O_Assign">
+        <di:waypoint x="2295" y="900" />
+        <di:waypoint x="2330" y="900" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_O_Assign_O_End_di" bpmnElement="Flow_O_Assign_O_End">
+        <di:waypoint x="2430" y="900" />
+        <di:waypoint x="2472" y="900" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_Start_S_Setup_di" bpmnElement="Flow_S_Start_S_Setup">
+        <di:waypoint x="1448" y="1640" />
+        <di:waypoint x="1490" y="1640" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_Setup_S_Lifted_di" bpmnElement="Flow_S_Setup_S_Lifted">
+        <di:waypoint x="1590" y="1640" />
+        <di:waypoint x="2752" y="1640" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_Lifted_S_Close_di" bpmnElement="Flow_S_Lifted_S_Close">
+        <di:waypoint x="2788" y="1640" />
+        <di:waypoint x="2840" y="1640" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_S_Close_S_End_di" bpmnElement="Flow_S_Close_S_End">
+        <di:waypoint x="2940" y="1640" />
+        <di:waypoint x="2992" y="1640" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_A_Start_A_Request_di" bpmnElement="Flow_A_Start_A_Request">
+        <di:waypoint x="593" y="1280" />
+        <di:waypoint x="625" y="1280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_A_Request_A_Result_di" bpmnElement="Flow_A_Request_A_Result">
+        <di:waypoint x="725" y="1280" />
+        <di:waypoint x="782" y="1280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_A_Result_A_Gw_di" bpmnElement="Flow_A_Result_A_Gw">
+        <di:waypoint x="818" y="1280" />
+        <di:waypoint x="855" y="1280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_A_Gw_A_EndOk_di" bpmnElement="Flow_A_Gw_A_EndOk">
+        <di:waypoint x="905" y="1280" />
+        <di:waypoint x="952" y="1280" />
+        <bpmndi:BPMNLabel><dc:Bounds x="912" y="1260" width="20" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_A_Gw_A_Evac_di" bpmnElement="Flow_A_Gw_A_Evac">
+        <di:waypoint x="880" y="1305" />
+        <di:waypoint x="880" y="1375" />
+        <di:waypoint x="950" y="1375" />
+        <bpmndi:BPMNLabel><dc:Bounds x="888" y="1345" width="16" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_A_Evac_A_Reloc_di" bpmnElement="Flow_A_Evac_A_Reloc">
+        <di:waypoint x="1050" y="1375" />
+        <di:waypoint x="1100" y="1375" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_A_Reloc_A_Term_di" bpmnElement="Flow_A_Reloc_A_Term">
+        <di:waypoint x="1200" y="1375" />
+        <di:waypoint x="1242" y="1375" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_H_Start_H_Screen_di" bpmnElement="Flow_H_Start_H_Screen">
+        <di:waypoint x="1618" y="1295" />
+        <di:waypoint x="1650" y="1295" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_H_Screen_H_GwMed_di" bpmnElement="Flow_H_Screen_H_GwMed">
+        <di:waypoint x="1750" y="1295" />
+        <di:waypoint x="1795" y="1295" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_H_GwMed_H_Register_di" bpmnElement="Flow_H_GwMed_H_Register">
+        <di:waypoint x="1845" y="1295" />
+        <di:waypoint x="1890" y="1295" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1852" y="1299" width="16" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_H_GwMed_H_Refer_di" bpmnElement="Flow_H_GwMed_H_Refer">
+        <di:waypoint x="1820" y="1320" />
+        <di:waypoint x="1820" y="1490" />
+        <di:waypoint x="1890" y="1490" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1826" y="1472" width="20" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_H_Register_H_GwBed_di" bpmnElement="Flow_H_Register_H_GwBed">
+        <di:waypoint x="1990" y="1295" />
+        <di:waypoint x="2035" y="1295" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_H_GwBed_H_Assign_di" bpmnElement="Flow_H_GwBed_H_Assign">
+        <di:waypoint x="2085" y="1295" />
+        <di:waypoint x="2130" y="1295" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2092" y="1299" width="20" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_H_GwBed_H_Direct_di" bpmnElement="Flow_H_GwBed_H_Direct">
+        <di:waypoint x="2060" y="1320" />
+        <di:waypoint x="2060" y="1395" />
+        <di:waypoint x="2130" y="1395" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2066" y="1377" width="16" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_H_Assign_H_Merge1_di" bpmnElement="Flow_H_Assign_H_Merge1">
+        <di:waypoint x="2230" y="1295" />
+        <di:waypoint x="2275" y="1295" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_H_Direct_H_Merge1_di" bpmnElement="Flow_H_Direct_H_Merge1">
+        <di:waypoint x="2230" y="1395" />
+        <di:waypoint x="2300" y="1395" />
+        <di:waypoint x="2300" y="1320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_H_Merge1_H_Merge2_di" bpmnElement="Flow_H_Merge1_H_Merge2">
+        <di:waypoint x="2325" y="1295" />
+        <di:waypoint x="2355" y="1295" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_H_Refer_H_Merge2_di" bpmnElement="Flow_H_Refer_H_Merge2">
+        <di:waypoint x="1990" y="1490" />
+        <di:waypoint x="2380" y="1490" />
+        <di:waypoint x="2380" y="1320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_H_Merge2_H_End_di" bpmnElement="Flow_H_Merge2_H_End">
+        <di:waypoint x="2405" y="1295" />
+        <di:waypoint x="2432" y="1295" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_P_Other_E_Start_di" bpmnElement="MF_P_Other_E_Start">
+        <di:waypoint x="250" y="220" />
+        <di:waypoint x="250" y="717" />
+        <bpmndi:BPMNLabel><dc:Bounds x="258" y="228" width="70" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_E_Notify_P_Public_di" bpmnElement="MF_E_Notify_P_Public">
+        <di:waypoint x="650" y="370" />
+        <di:waypoint x="650" y="300" />
+        <bpmndi:BPMNLabel><dc:Bounds x="660" y="306" width="110" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_P_Other_A_Start_di" bpmnElement="MF_P_Other_A_Start">
+        <di:waypoint x="575" y="220" />
+        <di:waypoint x="575" y="1262" />
+        <bpmndi:BPMNLabel><dc:Bounds x="583" y="1045" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_OS_Inspect_P_Eval_di" bpmnElement="MF_OS_Inspect_P_Eval">
+        <di:waypoint x="1120" y="775" />
+        <di:waypoint x="1120" y="1100" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1058" y="900" width="58" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_P_Eval_OS_Result_di" bpmnElement="MF_P_Eval_OS_Result">
+        <di:waypoint x="1230" y="1100" />
+        <di:waypoint x="1230" y="753" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1238" y="900" width="58" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_OS_Activate_S_Start_di" bpmnElement="MF_OS_Activate_S_Start">
+        <di:waypoint x="1430" y="775" />
+        <di:waypoint x="1430" y="1622" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1438" y="900" width="50" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_A_Request_P_Eval_di" bpmnElement="MF_A_Request_P_Eval">
+        <di:waypoint x="675" y="1240" />
+        <di:waypoint x="675" y="1160" />
+        <bpmndi:BPMNLabel><dc:Bounds x="598" y="1163" width="72" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_P_Eval_A_Result_di" bpmnElement="MF_P_Eval_A_Result">
+        <di:waypoint x="800" y="1160" />
+        <di:waypoint x="800" y="1262" />
+        <bpmndi:BPMNLabel><dc:Bounds x="808" y="1163" width="58" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_A_Reloc_O_Start_di" bpmnElement="MF_A_Reloc_O_Start">
+        <di:waypoint x="1150" y="1335" />
+        <di:waypoint x="1150" y="1090" />
+        <di:waypoint x="1880" y="1090" />
+        <di:waypoint x="1880" y="900" />
+        <di:waypoint x="1922" y="900" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1800" y="1045" width="60" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_H_Register_O_Start_di" bpmnElement="MF_H_Register_O_Start">
+        <di:waypoint x="1940" y="1255" />
+        <di:waypoint x="1940" y="918" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1946" y="1023" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_O_Hotel_P_FEMA_di" bpmnElement="MF_O_Hotel_P_FEMA">
+        <di:waypoint x="2170" y="860" />
+        <di:waypoint x="2170" y="140" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2178" y="700" width="80" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_O_Assign_P_Shelter_di" bpmnElement="MF_O_Assign_P_Shelter">
+        <di:waypoint x="2380" y="940" />
+        <di:waypoint x="2380" y="1180" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2388" y="1040" width="70" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_P_Other_E_Cleared_di" bpmnElement="MF_P_Other_E_Cleared">
+        <di:waypoint x="2650" y="220" />
+        <di:waypoint x="2650" y="392" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2600" y="306" width="45" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_E_Lift_P_Public_di" bpmnElement="MF_E_Lift_P_Public">
+        <di:waypoint x="2770" y="370" />
+        <di:waypoint x="2770" y="300" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2778" y="306" width="60" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_E_Lift_S_Lifted_di" bpmnElement="MF_E_Lift_S_Lifted">
+        <di:waypoint x="2770" y="450" />
+        <di:waypoint x="2770" y="1622" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2778" y="900" width="60" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_S_End_E_Closed_di" bpmnElement="MF_S_End_E_Closed">
+        <di:waypoint x="3010" y="1622" />
+        <di:waypoint x="3010" y="753" />
+        <bpmndi:BPMNLabel><dc:Bounds x="3018" y="900" width="70" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_E_Handoff_P_Other_di" bpmnElement="MF_E_Handoff_P_Other">
+        <di:waypoint x="3130" y="695" />
+        <di:waypoint x="3130" y="220" />
+        <bpmndi:BPMNLabel><dc:Bounds x="3138" y="306" width="90" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

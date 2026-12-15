@@ -34,6 +34,9 @@ escalation and the two-hour reporting deadline when field reconnaissance is requ
 \end{figure}
 
 \subsection{P5 -- Evacuation, Shelter \& Victim Support (BPMN)}
+\label{app:p5-shelter}
+
+\subsubsection{AS-IS}
 The figure below shows the Shelter process AS-IS. It models how the Emergency Operations Center and the shelter staff work together after an earthquake.
 Starting from the impact assessment, the EOC decides between sheltering in place and evacuation, then opens shelters and arranges transport in parallel. The shelter registers and houses each arriving household, handling overflow, aftershock re-inspections and daily reporting until the evacuation order is lifted and the shelter closes.
 
@@ -44,6 +47,23 @@ The model follows ESF~\#6~\cite{fema_esf6}, the Shelter Field Guide~\cite{fema_p
     \includegraphics[width=1\linewidth]{figures/05_Shelter_BPMN_v2.pdf}
     \caption{Shelter BPMN}
     \label{fig:placeholder}
+\end{figure}
+
+\subsubsection{TO-BE}
+\Cref{fig:p5-tobe} shows our redesign, based on the seven process modelling guidelines (7PMG)~\cite{mendling2010_7pmg}
+and the redesign heuristics of Dumas et al. The duplicated \act{Open overflow shelter} is
+replaced by a call activity that reuses \act{Open shelter}, and the two alternative public notices become one task (G1,
+task composition). Registration writes to a shared shelter registry, so the EOC sees occupancy live: the daily report
+disappears, and overflow handling starts at 90\,\% occupancy instead of when the shelter is already full (integral
+technology, task elimination). Health screening comes before registration, so medical cases are referred at the door
+(resequencing). The aftershock check is triggered by the CEP alert, as in P4. \act{Admit household} now has one end
+event and properly nested gateways (G3, G4), and all sub-processes and tasks have verb-object labels (G6).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{figures/05_Shelter_BPMN_TOBE.pdf}
+    \caption{P5 Shelter TO-BE BPMN. Shaded elements are new or changed compared with the AS-IS. The editable source is \act{models/05\_Shelter\_BPMN\_TOBE.bpmn}.}
+    \label{fig:p5-tobe}
 \end{figure}
 
 \subsection{P6 -- Damage Assessment \& Individual Assistance Claims (BPMN)}
