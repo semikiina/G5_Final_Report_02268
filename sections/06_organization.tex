@@ -1,29 +1,12 @@
 \section{Organizational aspects}
 \label{sec:org}
-% Target length: ~0.75 page
 
-\subsection{Responsibilities distribution and project management}
-Each member was responsible for modelling one process and validating it against FEMA documentation:
-P1 Detect (Jakub Valek), P2 Report (Pablo Casado), P3 Assess (Bogdan Pascut),
-P4 Deploy (Cristina Semikina), P5 Shelter (Alex Florea) and P6 Recover (Alexandru Jurj).
-The technical work was then split into three streams of two people:
-\begin{itemize}
-  \item \textbf{Implementation of processes in the PAIS:} Jakub Valek implemented P2 in Camunda;
-        Alexandru Jurj implemented P4 (Flask Deploy service and dcrgraphs.net).
-  \item \textbf{Event processing with CEP agents:} Bogdan Pascut built the P2 duplicate and cluster detection in Siddhi Studio,
-        together with Jakub; Alex Florea built the P4 aftershock agent and PDL adapter in Siddhi, together with Alexandru.
-  \item \textbf{Compliance DCR graphs and event-log analysis:} Pablo Casado for P1--P3 and Cristina Semikina for P4--P6
-        (compliance graphs, log generation, conformance checking in processdoctor).
-\end{itemize}
-\todo{Add 1--2 sentences on how the project was managed (meetings, tools, deadlines).}
-
-\subsubsection{Workload distribution for the report}
-For each person the workload is indicated. An even workload of 1 indicates that everyone contributed the same;
-a workload of 0.5 for one person, while the others have 1 for the same task, indicates that this person contributed half.
-Each member led one technical stream and supported the stream closest to their own work:
-the PAIS and CEP pairs worked together on the same processes (P2 and P4), and the P2 and P4 process owners
-designed the models that were implemented. Summed over all tasks, every member has the same average workload
-(Table~\ref{tab:workload}).
+\subsection{Workload distribution for the project}
+Each member modelled one process and validated it against FEMA documentation (P1 Jakub, P2 Pablo, P3 Bogdan,
+P4 Cristina, P5 Alex F., P6 Alex J.), and then led one of three technical streams in pairs: PAIS implementation
+(Jakub, Alex J.), CEP agents (Bogdan, Alex F.) and compliance and conformance (Pablo for P1--P3, Cristina for P4--P6).
+\Cref{tab:workload} shows the workload per task. A workload of 1 means a full share of that task and 0.5 half a share;
+each member has 1 for the stream they led and 0.5 for the stream they supported, so every member has the same average.
 
 \begin{table}[H]
 \centering\small
