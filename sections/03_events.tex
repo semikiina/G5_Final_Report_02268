@@ -4,6 +4,10 @@ Two processes were implemented, each with its own event sources and CEP agent: P
 and P4 Deploy (dcrgraphs.net and Siddhi). \Cref{tab:sources} lists the event sources and \cref{tab:inout} the
 events each process takes in and sends out. The rest of the section follows each implemented process from its
 event sources and CEP rules to the process engine and back.
+The screencast (link on the title page) shows both: for P2, five synthetic reports pass through the Siddhi queries
+and Camunda Operate (one is rejected, one merged, and three registrations open a single review in Tasklist); for
+P4, it shows how to start the services and a live earthquake recording, then runs a case from start to finish with
+DCR steps and synthetic earthquakes sent from Postman.
 
 \begin{table}[H]
 \centering\small
@@ -279,8 +283,3 @@ structure} and \act{Enter structure} become pending. Entry is blocked until the 
 the structure has been re-assessed, and \act{Search for victims} is blocked until the team has
 re-entered. Later revisions of the same quake from USGS do not trigger a second alert, but a new
 aftershock repeats the cycle. When the search is marked complete, Siddhi stops watching the building.
-
-\subsection{Screencast}
-The P2 recording follows five synthetic reports through the Siddhi queries and Camunda Operate.
-One is rejected, one is merged and three registrations trigger a single review in Tasklist.
-For P4 Deploy, the recording shows how to run the code (CEP agents and other services), an example of live earthquake recording, then runs a case from start to finish by triggering the DCR events and ``dummy'' earthquake notifications, both via Postman.
