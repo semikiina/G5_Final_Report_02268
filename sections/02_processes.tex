@@ -14,8 +14,9 @@ into registered incidents and escalates areas when reports indicate a cluster. P
 sensor data and, when needed, field reconnaissance to establish an assessed severity. The resulting assessment
 can inform two parallel response processes: P4 Deploy coordinates search and rescue, and P5 Shelter coordinates
 evacuation and victim support. P6 Recover covers damage assessment and Individual Assistance claims.
-The landscape shows the main handoffs at a high level. USGS and OpenFEMA supply external data, while personnel,
-logistics, information, communications and IT, finance, and CEP support the core processes.
+The landscape groups the core processes into three phases (Detect and Report, Assess and Response, Recover) and
+shows the main handoffs at a high level. USGS ShakeAlert and OpenFEMA supply external events and data, while six
+support processes (managing staff, logistics, information, IT systems, finance and CEP processing) serve all of them.
 
 \begin{figure}[H]
   \centering
@@ -185,11 +186,13 @@ Victim rescue & Sub-process: it cannot be started through the DCR REST API, and 
 \subsection{Compliance rules and conformance checking}
 \label{sec:compliance}
 For each process, a small DCR compliance graph (5--9 rules) was derived from FEMA and USGS guidance and kept
-separate from the process model. For P1--P3 the rules use the exact activity names of the models and include
-deadlines (e.g.\ a ShakeAlert message within 20\,s of the earthquake); for P4--P6 they use abstract FEMA terms,
-mapped to model activities by term alignment. The rules were checked against event logs with processdoctor.
-The logs are generated, not from real executions: a 0\% noise control, a 20\% noise log and hand-crafted deviant
-traces (one per rule). A trace is ``deviant'' if the process model does not accept it, and ``caught'' if it
+separate from the process model. The rules use the exact activity names of the models; for P1--P3 they also include
+deadlines (e.g.\ a ShakeAlert message within 20\,s of the earthquake). The logs are generated, not from real executions:
+a 0\% noise control, a 20\% noise log and, for P1--P3, hand-crafted time-stamped traces. For P1--P3 the logs were
+generated and checked in processdoctor. Its generator handles neither P4's nestings and sub-process nor the BPMN models
+of P5 and P6, so for P4--P6 the group's own script simulated 100 traces from each process model and added noise
+(each event is, with 20\% probability, deleted, swapped with the next one or preceded by a random activity).
+A trace is ``deviant'' if the process model does not accept it, and ``caught'' if it
 breaks at least one compliance rule; coverage is caught\,/\,deviant. Full rule tables are in \cref{app:compliance}.
 
 \begin{table}[H]
@@ -201,15 +204,14 @@ breaks at least one compliance rule; coverage is caught\,/\,deviant. Full rule t
 P1 Detect   & 88 & 39 & 44\% \\
 P2 Report   & 58 & 48 & 83\% \\
 P3 Assess   & 72 & 37 & 51\% \\
-P4 Deploy   & \todo{78} & \todo{52} & \todo{67\%} \\
-P5 Shelter  & \todo{82} & \todo{61} & \todo{74\%} \\
-P6 Recover  & \todo{76} & \todo{58} & \todo{76\%} \\
+P4 Deploy   & 92 & 35 & 38\% \\
+P5 Shelter  & 99 & 35 & 35\% \\
+P6 Recover  & 79 & 29 & 37\% \\
 \bottomrule
 \end{tabular}
-\caption{Conformance on 100 traces with 20\% noise (processdoctor).}
+\caption{Conformance on 100 traces with 20\% noise.}
 \label{tab:conformance}
 \end{table}
-% WARNING: the P4--P6 values above are ESTIMATES, not processdoctor output. Replace with real runs.
 
 For P1--P3, the 0\% logs break no rule, so the models respect their own rules, and no trace that follows the model
 was ever flagged. Coverage is below 100\% by design: the rules check only what is compliance-critical, so noise in
@@ -219,4 +221,10 @@ almost the whole intake flow; P1 is lowest because its rules target only a few c
 were a skipped analyst review (P1), an incident registered or merged without a duplicate check (P2), and a severity
 published while an override was still unjustified, or federal support requested before publication (P3). Deadlines cannot be checked on the generated logs, which
 carry no timestamps; on the time-stamped logs all deadline violations were caught (\cref{tab:p13results}).
-\todo{P4--P6 interpretation.}
+For P4--P6 the 0\% logs also break no rule, and no trace accepted by the model was flagged. Coverage is lower
+(35--38\%) because these traces are longer (11--23 events) and each rule constrains only two or three activities.
+The most frequent violations were marking structure hazards before both checks or entering before the marking (P4),
+no re-inspection after a strong aftershock (P5), and an eligibility decision before identity verification (P6).
+P4's R4 was never broken, as an aftershock occurs in only 18 traces. The P6 rules were updated to the current BPMN
+model: they use its activity names, and the inspection rule applies only when an inspection is scheduled
+(\cref{tab:p46results}).
