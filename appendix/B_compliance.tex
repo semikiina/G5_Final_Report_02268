@@ -1,6 +1,6 @@
 \section{Compliance rules}
 \label{app:compliance}
-% Rule tables for P4-P6 (Cristina). Activity names match the event logs exactly (including the "Coduct" typo in P6).
+% Rule tables for P4-P6 (Cristina). Activity names match the process models and event logs exactly.
 
 % Rule tables for P1-P3 (Pablo). Activity names match the models and event logs exactly.
 % Relations: condition, response (with deadline as ISO 8601 duration), exclude, milestone.
@@ -145,9 +145,9 @@ P3 & 2/2 & 7/6 & 9/7 & 8/8 & 9/9 & 1/1 & 9/9 & 5/5 & 7/7 & \textbf{57/37} \\
 \midrule
 R1 & \act{Structural assessment} before \act{Enter structure} & condition \\
 R2 & \act{Hazmat check} before \act{Enter structure} & condition \\
-R3 & \act{Mark structure hazards} before \act{Enter structure} & condition \\
+R3 & \act{Mark structure hazards} after both checks and before \act{Enter structure} & condition \\
 R4 & No \act{Re-assess structure} while \act{Evacuate team} is pending & milestone \\
-R5 & \act{Demobilize team} only after \act{Mark search complete} & condition \\
+R5 & \act{Demobilize team} only after, and always after, \act{Mark search complete} & condition, response \\
 \bottomrule
 \end{tabularx}
 \caption{P4 compliance rules (FEMA US\&R Field Operations Guide).}
@@ -177,12 +177,35 @@ R5 & \act{Close shelter} only after \act{Evacuation order lifted} & condition \\
 \toprule
 \textbf{Rule} & \textbf{Constraint} & \textbf{DCR relation} \\
 \midrule
-R1 & \act{Verify applicant identity} before \act{Determine applicant eligibility} & condition \\
-R2 & \act{Coduct on-site inspection} before \act{Determine applicant eligibility} & condition \\
-R3 & \act{Inform applicant about eligibility} before \act{Disburse assistance} & condition \\
-R4 & \act{Appeal decision} only possible after \act{Inform applicant about ineligibility} & include (starts excluded) \\
-R5 & \act{Receive appeal} requires \act{Re-assess application for assistance} & response \\
+R1 & \act{Verify identity} before \act{Determine applicant eligibility} & condition \\
+R2 & A scheduled inspection must be conducted, and before \act{Determine applicant eligibility} & include, response, condition \\
+R3 & \act{Inform applicant about decision} before \act{Disburse assistance} & condition \\
+R4 & \act{Receive appeal} only after \act{Inform applicant about decision} & condition \\
+R5 & \act{Receive appeal} requires \act{Reassess application} & response \\
 \bottomrule
 \end{tabularx}
-\caption{P6 compliance rules (FEMA Individual Assistance guidance).}
+\caption{P6 compliance rules (FEMA Individual Assistance guidance), matched to the current BPMN model.
+\act{Conduct on-site inspection} starts excluded, so R2 applies only once an inspection is scheduled.}
 \end{table}
+
+\subsection{P4--P6 conformance results}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+\textbf{Log} & \textbf{Traces} & \textbf{Deviant} & \textbf{R1} & \textbf{R2} & \textbf{R3} & \textbf{R4} & \textbf{R5} & \textbf{Any rule} \\
+\midrule
+P4 -- 0\% noise  & 100 & 0  & 0  & 0 & 0  & 0  & 0  & 0 \\
+P4 -- 20\% noise & 100 & 92 & 3  & 5 & 22 & 0  & 15 & 35 \\
+\midrule
+P5 -- 0\% noise  & 100 & 0  & 0  & 0 & 0  & 0  & 0  & 0 \\
+P5 -- 20\% noise & 100 & 99 & 10 & 3 & 9  & 12 & 9  & 35 \\
+\midrule
+P6 -- 0\% noise  & 100 & 0  & 0  & 0 & 0  & 0  & 0  & 0 \\
+P6 -- 20\% noise & 100 & 79 & 11 & 9 & 10 & 6  & 4  & 29 \\
+\bottomrule
+\end{tabular}
+\caption{P4--P6 results: traces breaking each rule. Every trace that breaks a rule is also deviant.}
+\label{tab:p46results}
+\end{table}
+
