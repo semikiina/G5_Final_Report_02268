@@ -163,8 +163,7 @@ R5 & \act{Receive appeal} requires \act{Reassess application} & response \\
 \label{app:conformance}
 All six processes were checked in the same way (\cref{sec:compliance}). \Cref{tab:ruleresults} shows how many traces
 of each 20\% noise log break each rule; the rules are numbered as in the tables above (R1.1, R1.2, \dots\ for P1).
-The 0\% noise logs break no rule for any process. P3's logs were generated from a flattened copy of its model,
-because processdoctor cannot generate logs from its guards and nesting.
+The 0\% noise logs break no rule for any process.
 
 \begin{table}[H]
 \centering\small
@@ -185,8 +184,8 @@ is also deviant, so ``Any rule'' equals the caught traces in \cref{tab:conforman
 \label{tab:ruleresults}
 \end{table}
 
-Only the P1--P3 rules contain deadlines. The generated logs carry no timestamps, so processdoctor flags every
-deadline in them; deadlines were therefore checked on small hand-crafted, time-stamped logs (\cref{tab:deadlines}).
+Only the P1--P3 rules contain deadlines. The generated logs carry no timestamps, so every deadline in them is
+flagged; deadlines were therefore checked on small hand-crafted, time-stamped logs (\cref{tab:deadlines}).
 
 \begin{table}[H]
 \centering\small
@@ -199,7 +198,7 @@ P2 Report & 20 & 14 & 4 & 2 & 5 & 2 \\
 P3 Assess & 17 & 10 & 5 & 2 & 7 & 2 \\
 \bottomrule
 \end{tabular}
-\caption{Results on the time-stamped logs in processdoctor. Every correct trace conforms and every deliberate
+\caption{Results on the time-stamped logs. Every correct trace conforms and every deliberate
 violation is caught, including all six deadline violations.}
 \label{tab:deadlines}
 \end{table}

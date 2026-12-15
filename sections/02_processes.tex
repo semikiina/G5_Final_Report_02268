@@ -172,11 +172,9 @@ Victim rescue & Sub-process: it cannot be started through the DCR REST API, and 
 \label{sec:compliance}
 For each process, a small DCR compliance graph (5--9 rules) was derived from FEMA and USGS guidance and kept
 separate from the process model. The rules use the exact activity names of the models; for P1--P3 they also include
-deadlines (e.g.\ a ShakeAlert message within 20\,s of the earthquake). The logs are generated, not from real executions:
-a 0\% noise control, a 20\% noise log and, for P1--P3, hand-crafted time-stamped traces. For P1--P3 the logs were
-generated and checked in processdoctor. Its generator handles neither P4's nestings and sub-process nor the BPMN models
-of P5 and P6, so for P4--P6 the group's own script simulated 100 traces from each process model and added noise
-(each event is, with 20\% probability, deleted, swapped with the next one or preceded by a random activity).
+deadlines (e.g.\ a ShakeAlert message within 20\,s of the earthquake). The logs are generated, not taken from real executions:
+for each process we simulated 100 traces from the process model, once without noise as a control and once with
+20\% noise, and for P1--P3 we also wrote small time-stamped logs by hand to check the deadlines.
 A trace is ``deviant'' if the process model does not accept it, and ``caught'' if it
 breaks at least one compliance rule; coverage is caught\,/\,deviant. Full rule tables are in \cref{app:compliance}.
 
