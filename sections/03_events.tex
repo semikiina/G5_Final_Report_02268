@@ -47,10 +47,9 @@ P6 Recover & Disaster declaration & Assistance disbursed; appeal decision \\
 
 \subsection{P2 Report: Siddhi Studio and Camunda}
 \label{sec:impl-p2}
-\subsubsection{Event sources}
-A Python script publishes \act{incidentReportReceived} to Camunda. It repeats one report
-with different capitalisation and spacing and places another outside the zone.
-The bridge reads the earthquake and radius from a JSON file.
+In our setup a Python script stands in for the people sending reports: it publishes \act{incidentReportReceived}
+to Camunda, repeating one report with different capitalisation and spacing and placing another outside the zone.
+The bridge reads the earthquake and its radius from a JSON file instead of the live feed.
 
 \subsubsection{Event processing}
 \label{sec:processing}
@@ -149,18 +148,14 @@ carrying \act{quakeId}, \act{area} and \act{incidentCount}.
 
 \subsection{P4 Deploy: Siddhi CEP, Flask and dcrgraphs.net}
 \label{sec:impl-p4}
-\subsubsection{Event sources}
-The adapter \act{usgs\_pdl\_adapter.py} subscribes to the USGS Product Distribution Layer (PDL) over a WebSocket
-({\urlstyle{same}\url{wss://earthquake.usgs.gov/pdl/east/products/notifications/subscribe}}), so each update arrives
-the moment USGS publishes it: first the origin (where, when and how strong), then extras such as station readings.
-It keeps the connection alive with a ping every 15\,s and reconnects when USGS closes it (about every two hours) or
-nothing has arrived for 8 minutes. The adapter is a translation layer only: it converts each message into one event
-(\act{quakeId}, \act{status}, \act{mag}, \act{lat}, \act{lon}, \act{depth}, \act{eventTime}, \act{updateTime} and a
-few more), with numbers and millisecond timestamps, and posts it to Siddhi (\act{:8280/quakes}) without filtering.
-For testing, Postman sends synthetic earthquakes in the same format to the same endpoint, and the adapter can replay
-a recording with \act{-{}-replay \textless{}file\textgreater{} -{}-now}, which moves each quake to ``now'' so that it counts as happening after
-the team arrived. The second source is the process itself: every step executed in DCR is forwarded to Siddhi
-(\act{:8280/dcr-events}) with the case ID, the step and the building's coordinates.
+P4 receives earthquakes live: the adapter \act{usgs\_pdl\_adapter.py} subscribes to the USGS Product Distribution
+Layer over a WebSocket, so each update arrives the moment USGS publishes it, and reconnects when the connection drops.
+It only translates: each message becomes one event (\act{quakeId}, \act{status}, \act{mag}, \act{lat}, \act{lon},
+\act{depth}, \act{eventTime} and a few more) posted to Siddhi (\act{:8280/quakes}) without filtering. For testing,
+Postman sends synthetic earthquakes in the same format, and the adapter can replay a recording with
+\act{-{}-replay \textless{}file\textgreater{} -{}-now}, which moves each quake to ``now''. The second input is the
+process itself: every step executed in DCR is forwarded to Siddhi (\act{:8280/dcr-events}) with the case ID, the step
+and the building's coordinates.
 
 \subsubsection{Event processing}
 The agent is a single Siddhi app (\act{DeployDCR\_CEP}) running in WSO2 Streaming Integrator
