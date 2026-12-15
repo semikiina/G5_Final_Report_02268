@@ -22,7 +22,7 @@ Postman (test) & Synthetic earthquakes and responder steps & P4 \\
 Report generator & Synthetic reports and earthquake zones & P2 \\
 \bottomrule
 \end{tabularx}
-\caption{Event sources.}
+\caption{Event sources and the processes that use them.}
 \label{tab:sources}
 \end{table}
 
@@ -113,7 +113,7 @@ catch event is still being activated.
       node[lbl, below] {messages:\\zone result, duplicate result, cluster} ([yshift=-5mm]cep.west);
   \end{tikzpicture}
   \end{adjustbox}
-  \caption{P2 Report architecture. Bi-directional communication between Camunda and Siddhi.}
+  \caption{P2 Report architecture: communication between Camunda and Siddhi in both directions.}
   \label{fig:p2architecture}
 \end{figure}
 
@@ -140,7 +140,7 @@ CEP $\rightarrow$ Camunda & \act{duplicateCheckResult} & \act{duplicate}=false \
 Camunda $\rightarrow$ CEP & \act{POST /incidents/registered} & Duplicate request plus \act{incidentId}=INC-R-001 \\
 \bottomrule
 \end{tabularx}
-\caption{P2 Report registration path in version 2. The start and reply messages use R-001 as correlation key.}
+\caption{P2 Report messages for report R-001, which is also the correlation key.}
 \label{tab:p2messages}
 \end{table}
 When Siddhi detects a cluster, \act{reportClusterDetected} starts a separate instance keyed by earthquake and area,
@@ -268,8 +268,7 @@ building that must be shored, out-of-order steps), and all pass.
       node[lbl, right] {steps people take} (deploy.south);
     \draw[->, dashed] (dcr.south) -- (graphs.north);
   \end{tikzpicture}}
-  \caption{P4 Deploy architecture, DCR $\leftrightarrow$ Siddhi.
-    People and earthquakes drive one DCR process.}
+  \caption{P4 Deploy architecture: communication between Siddhi and DCR in both directions.}
   \label{fig:architecture}
 \end{figure}
 

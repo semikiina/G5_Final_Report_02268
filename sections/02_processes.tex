@@ -14,7 +14,7 @@ where evidence or external events can arrive at any time and several orders of t
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{process_landscape.png}
-  \caption{Project process landscape for earthquake response and recovery.}
+  \caption{Process landscape for earthquake response and recovery.}
   \label{fig:landscape}
 \end{figure}
 
@@ -67,7 +67,7 @@ Survivors / applicants & Report incidents, seek shelter, apply for assistance \\
 USGS, OpenFEMA & External event and data sources \\
 \bottomrule
 \end{tabularx}
-\caption{Stakeholders.}
+\caption{Stakeholders and their roles in the processes.}
 \label{tab:stakeholders}
 \end{table}
 
@@ -91,7 +91,7 @@ of P1, P3, P5 and P6 are in \cref{app:models}; the two implemented processes are
 \centering\small
 \begin{tabularx}{\textwidth}{@{}lXX>{\raggedright\arraybackslash}p{2.9cm}@{}}
 \toprule
-\textbf{Process} & \textbf{AS-IS (today)} & \textbf{TO-BE (ours)} & \textbf{Heuristics} \\
+\textbf{Process} & \textbf{AS-IS} & \textbf{TO-BE} & \textbf{Heuristics} \\
 \midrule
 P1 Detect & Every alert is delivered on WEA, EAS and NOAA Weather Radio in one step & EAS and NOAA Weather Radio in parallel for every alert; WEA only for high severity & Triage, parallelism \\
 P2 Report & Staff check each report by hand for location and duplicates & CEP checks zone and duplicates; only report clusters reach the coordinator & Automation, triage \\
@@ -101,7 +101,7 @@ P5 Shelter & Daily population report; overflow handled when full; registration b
 P6 Recover & Declaration and IA in one process; all verifications run for every application & Separate processes; completeness and identity checks first; inspection and appeal tasks combined & Case types, knock-out, automation, composition \\
 \bottomrule
 \end{tabularx}
-\caption{From AS-IS to TO-BE for all six processes.}
+\caption{AS-IS and TO-BE models of the six processes and the redesign heuristics applied.}
 \label{tab:asis_tobe}
 \end{table}
 
@@ -124,7 +124,7 @@ area is an input to the proposed P3 model. This applies the task automation and 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{p2_report_tobe.pdf}
-  \caption{P2 Report TO-BE BPMN model. Incident Reporting \& Registration.}
+  \caption{P2 Report TO-BE BPMN model.}
   \label{fig:p2tobe}
 \end{figure}
 
@@ -147,7 +147,7 @@ US\&R guidance led to the further changes in \cref{tab:p4changes}.
 \centering\small
 \begin{tabularx}{\textwidth}{@{}p{2.3cm}XXp{2.1cm}@{}}
 \toprule
-\textbf{Aspect} & \textbf{First draft} & \textbf{TO-BE (implemented)} & \textbf{Heuristic} \\
+\textbf{Aspect} & \textbf{First draft} & \textbf{TO-BE} & \textbf{Heuristics} \\
 \midrule
 Aftershock response & \act{Aftershock} excludes \act{Enter structure}; \act{Re-assess structure} includes it again. Because DCR ignores conditions from excluded events, \act{Search for victims} could still run with nobody inside. & \act{Aftershock} makes \act{Evacuate team}, \act{Re-assess structure} (within 30 min) and \act{Resume operations} pending; as milestones they block entry and search until done. Works for any number of aftershocks. & Exception handling, control addition \\
 Restart after an aftershock & Entry allowed again directly after re-assessment. & Explicit \act{Resume operations}, matching FEMA's resume signal. \act{Declare structure unsafe} excludes it. & Control addition \\
@@ -155,7 +155,7 @@ Building marking & No marking step. & \act{Mark structure hazards} is a conditio
 Victim rescue & Sub-process: it cannot be started through the DCR REST API, and its pending steps were ignored. & Nesting; \act{Hand over to EMS} is a milestone for \act{Mark search complete}. & Adjustment for execution \\
 \bottomrule
 \end{tabularx}
-\caption{P4 Deploy changes from the first DCR draft to the implemented TO-BE model.}
+\caption{P4 Deploy changes from the first DCR draft to the TO-BE model.}
 \label{tab:p4changes}
 \end{table}
 
@@ -193,7 +193,7 @@ P5 Shelter  & 99 & 35 & 35\% \\
 P6 Recover  & 79 & 29 & 37\% \\
 \bottomrule
 \end{tabular}
-\caption{Conformance on 100 traces with 20\% noise.}
+\caption{Conformance of the 20\% noise logs (100 traces per process).}
 \label{tab:conformance}
 \end{table}
 
