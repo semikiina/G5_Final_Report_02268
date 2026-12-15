@@ -195,11 +195,7 @@ CEP $\rightarrow$ process, where Siddhi's alert arrives on \act{POST /from\_sidd
 executes \act{Aftershock} in the case. \act{Aftershock} carries the CEP role in the model, so a responder who tries
 to execute it is refused.
 
-Connecting the model to the API exposed two modelling problems, which were fixed in the graph. A
-sub-process cannot be started through the API, and its pending steps did not count, so \act{Victim
-rescue} became a nesting. And because DCR ignores conditions from excluded events, blocking steps by
-excluding them let \act{Search for victims} run without anyone inside after an aftershock. These
-excludes were replaced by milestones. A script (\act{model\_check.py}) runs five scenarios against
+Connecting the model to the API required two modelling fixes, listed in \cref{tab:p4changes}. A script (\act{model\_check.py}) runs five scenarios against
 the live graph (normal rescue, two aftershocks while inside, an aftershock before entry, an unsafe
 building that must be shored, out-of-order steps), and all pass.
 
@@ -274,7 +270,7 @@ leader reports \act{Arrive on site}, DCR accepts the step and the Deploy service
 building now has a team on site. Shortly after, USGS publishes a nearby quake of sufficient magnitude;
 the PDL adapter forwards it, and Siddhi matches it to the case and raises one \act{Aftershock} alert.
 The Deploy service executes \act{Aftershock} in dcrgraphs.net. \act{Evacuate team}, \act{Re-assess
-structure} and \act{Enter structure} become pending. Entry is blocked until the team has evacuated and
-the structure has been re-assessed, and \act{Search for victims} is blocked until the team has
-re-entered. Later revisions of the same quake from USGS do not trigger a second alert, but a new
+structure} and \act{Resume operations} become pending. As milestones, they block \act{Enter structure} and
+\act{Search for victims} until the team has evacuated, the structure has been re-assessed and operations are
+resumed. Later revisions of the same quake from USGS do not trigger a second alert, but a new
 aftershock repeats the cycle. When the search is marked complete, Siddhi stops watching the building.

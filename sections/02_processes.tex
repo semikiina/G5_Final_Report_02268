@@ -22,7 +22,7 @@ where evidence or external events can arrive at any time and several orders of t
 and an alerting authority decides whether to warn the public through IPAWS. It is an automated pipeline with a fixed
 order whose only variation, alert or not, is a single gateway, so BPMN fits.
 
-\textbf{P2 Report (BPMN, \cref{sec:reengineering}).} Damage reports from the public, dispatch centres and field teams are checked against the
+\textbf{P2 Report (BPMN, \cref{sec:reengineering}, \cref{app:p2-report}).} Damage reports from the public, dispatch centres and field teams are checked against the
 affected zone and for duplicates, then registered or merged, and clusters are escalated to a coordinator. The intake
 has a fixed order and is driven by the system, so it is modelled in BPMN and executed in Camunda.
 
@@ -85,7 +85,7 @@ a decision in a structured workflow and interrupting ongoing work when a safety 
 \label{sec:reengineering}
 For every process we reconstructed the AS-IS model from public FEMA and USGS documentation and designed a TO-BE model
 with the redesign heuristics of \cite{dumas2018fundamentals}. \Cref{tab:asis_tobe} summarises the changes. The models
-of P1, P3, P5 and P6 are in \cref{app:models}; the two implemented processes are described below.
+of P1, P3, P5 and P6 and the P2 AS-IS model are in \cref{app:models}; the two implemented processes are described below.
 
 \begin{table}[H]
 \centering\small
@@ -110,7 +110,7 @@ Today, incident reports from the public, dispatch centres and field teams reach 
 EOC by phone, radio or e-mail, and watch-desk staff enter each one by hand in the incident log, typically
 WebEOC \cite{maine_webeoc}. Whether a report lies in the affected area, whether it repeats an incident already
 logged, and whether many reports point to the same area are all judged by people reading the log. In a large
-earthquake the volume of reports makes duplicates pile up and hotspots get noticed late.
+earthquake the volume of reports makes duplicates pile up and hotspots get noticed late. The AS-IS model is in \cref{app:p2-report}.
 
 \subsubsection{P2 Report: TO-BE}
 In our redesign (\cref{fig:p2tobe}), every report enters Camunda as a message. The zone check and the
