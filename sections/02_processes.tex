@@ -142,23 +142,11 @@ Our first DCR draft of this process is shown in \cref{fig:p4draft}.
 The TO-BE graph (\cref{fig:p4dcr}) is the version we implemented. Its main change is that the aftershock is no longer
 noticed on site: Siddhi matches each USGS quake against the buildings that have a team inside and executes
 \act{Aftershock}, which only the CEP may execute (\cref{sec:impl}). Running the draft and checking it against the
-US\&R guidance led to the further changes in \cref{tab:p4changes}.
-
-\begin{table}[H]
-\centering\small
-\begin{tabularx}{\textwidth}{@{}p{2.3cm}XXp{2.1cm}@{}}
-\toprule
-\textbf{Aspect} & \textbf{First draft} & \textbf{TO-BE} & \textbf{Heuristics} \\
-\midrule
-Aftershock response & \act{Aftershock} excludes \act{Enter structure}; \act{Re-assess structure} includes it again. Because DCR ignores conditions from excluded events, \act{Search for victims} could still run with nobody inside. & \act{Aftershock} makes \act{Evacuate team}, \act{Re-assess structure} (within 30 min) and \act{Resume operations} pending; as milestones they block entry and search until done. Works for any number of aftershocks. & Exception handling, control addition \\
-Restart after an aftershock & Entry allowed again directly after re-assessment. & Explicit \act{Resume operations}, matching FEMA's resume signal. \act{Declare structure unsafe} excludes it. & Control addition \\
-Building marking & No marking step. & \act{Mark structure hazards} is a condition for entry; \act{Mark search assessment} records the search result. & Control addition \\
-Victim rescue & Sub-process: it cannot be started through the DCR REST API, and its pending steps were ignored. & Nesting; \act{Hand over to EMS} is a milestone for \act{Mark search complete}. & Adjustment for execution \\
-\bottomrule
-\end{tabularx}
-\caption{P4 Deploy changes from the first DCR draft to the TO-BE model.}
-\label{tab:p4changes}
-\end{table}
+US\&R guidance led to further changes. \act{Aftershock} now makes \act{Evacuate team},
+\act{Re-assess structure} (within 30 minutes) and \act{Resume operations} pending, and as milestones they block entry
+and search until all three are done, for any number of aftershocks (exception handling, control addition). The new
+\act{Mark structure hazards} and \act{Mark search assessment} follow the FEMA marking system (control addition), and
+\act{Victim rescue} became a nesting, because a sub-process cannot be started through the DCR REST API.
 
 \begin{figure}[H]
   \centering

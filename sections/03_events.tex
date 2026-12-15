@@ -194,7 +194,7 @@ CEP $\rightarrow$ process, where Siddhi's alert arrives on \act{POST /from\_sidd
 executes \act{Aftershock} in the case. \act{Aftershock} carries the CEP role in the model, so a responder who tries
 to execute it is refused.
 
-Connecting the model to the API required two modelling fixes, listed in \cref{tab:p4changes}. A script (\act{model\_check.py}) runs five scenarios against
+Connecting the model to the API required the modelling fixes described in \cref{sec:reengineering}. A script (\act{model\_check.py}) runs five scenarios against
 the live graph (normal rescue, two aftershocks while inside, an aftershock before entry, an unsafe
 building that must be shored, out-of-order steps), and all pass.
 
