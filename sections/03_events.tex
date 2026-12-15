@@ -5,7 +5,7 @@ and P4 Deploy (dcrgraphs.net and Siddhi). \Cref{tab:sources} lists the event sou
 events each process takes in and sends out. Both tables describe the whole landscape; only P2 and P4 are implemented, and in our setup the
 reports and test earthquakes are simulated with a script and Postman. The rest of the section follows each
 implemented process from its event sources and CEP rules to the process engine and back.
-The screencast (link on the title page) shows both: for P2, five synthetic reports pass through the Siddhi queries
+The screencast shows both: for P2, five synthetic reports pass through the Siddhi queries
 and Camunda Operate (one is rejected, one merged, and three registrations open a single review in Tasklist); for
 P4, it shows how to start the services and a live earthquake recording, then runs a case from start to finish with
 DCR steps and synthetic earthquakes sent from Postman.
@@ -118,8 +118,7 @@ catch event is still being activated.
 \end{figure}
 
 \subsubsection{Example run}
-\Cref{tab:p2messages} follows the synthetic report \act{R-001}. The connectors append each path to
-\act{cepBaseUrl} (\url{http://127.0.0.1:8083} in the five-report test).
+\Cref{tab:p2messages} follows the synthetic report \act{R-001}.
 
 \begin{table}[H]
 \centering\small
@@ -129,7 +128,7 @@ catch event is still being activated.
 \midrule
 Reporter $\rightarrow$ Camunda & \act{incidentReportReceived} &
   \act{reportId}="R-001", \act{latitude}=35.7, \act{longitude}=-117.5, \act{time}="2026-11-24T10:00:00Z",
-  \act{description}="Cracked wall in building", \act{cepBaseUrl} as above \\
+  \act{description}="Cracked wall in building" \\
 Camunda $\rightarrow$ CEP & \act{POST /zone} & \act{reportId}, \act{latitude}, \act{longitude}, \act{time} \\
 CEP $\rightarrow$ Camunda & \act{affectedZoneResult} &
   \act{earthquakeFound}=true, \act{locationInZone}=true,

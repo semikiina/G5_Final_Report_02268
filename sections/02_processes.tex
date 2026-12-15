@@ -35,7 +35,7 @@ justified), which DCR expresses without fixing an order.
 victims, and is demobilised. The checks may happen in either order and an aftershock can interrupt at any point, any
 number of times; in BPMN this would need boundary events and loops everywhere, so we used DCR.
 
-\textbf{P5 Shelter (BPMN, \cref{app:p5-shelter}).} The EOC chooses between evacuation and sheltering in place, opens shelters and arranges
+\textbf{P5 Shelter (BPMN, \cref{app:p5-shelter}).} The Emergency Operations Center (EOC) chooses between evacuation and sheltering in place, opens shelters and arranges
 transport, and shelter staff register, screen and house households until the evacuation order is lifted. ESF\,\#6 and
 the Shelter Field Guide prescribe a procedural flow whose variations (medical referral, overflow, aftershock check)
 are explicit decisions, so BPMN fits.
@@ -137,7 +137,7 @@ is given. Detection therefore depends on people noticing the shaking, and with s
 every team relies on radio.
 
 \subsubsection{P4 Deploy: TO-BE}
-Our first DCR draft of this process is shown in \cref{fig:p4draft} (\cref{app:models}).
+Our first DCR draft of this process is shown in \cref{fig:p4draft}.
 The TO-BE graph (\cref{fig:p4dcr}) is the version we implemented. Its main change is that the aftershock is no longer
 noticed on site: Siddhi matches each USGS quake against the buildings that have a team inside and executes
 \act{Aftershock}, which only the CEP may execute (\cref{sec:impl}). Running the draft and checking it against the
