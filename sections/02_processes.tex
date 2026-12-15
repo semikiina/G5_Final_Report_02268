@@ -105,14 +105,14 @@ P6 Recover & Declaration and IA in one process; all verifications run for every 
 \label{tab:asis_tobe}
 \end{table}
 
-\subsubsection{P2 Report (BPMN): AS-IS}
+\subsubsection{P2 Report: AS-IS}
 Today, incident reports from the public, dispatch centres and field teams reach the local or state
 EOC by phone, radio or e-mail, and watch-desk staff enter each one by hand in the incident log, typically
 WebEOC \cite{maine_webeoc}. Whether a report lies in the affected area, whether it repeats an incident already
 logged, and whether many reports point to the same area are all judged by people reading the log. In a large
 earthquake the volume of reports makes duplicates pile up and hotspots get noticed late.
 
-\subsubsection{P2 Report (BPMN): TO-BE}
+\subsubsection{P2 Report: TO-BE}
 In our redesign (\cref{fig:p2tobe}), every report enters Camunda as a message. The zone check and the
 duplicate check become automated tasks backed by the CEP: out-of-zone reports are rejected, duplicates are merged
 into the existing incident, and only new incidents are registered for assessment. The incident coordinator no longer
@@ -128,7 +128,7 @@ area is an input to the proposed P3 model. This applies the task automation and 
   \label{fig:p2tobe}
 \end{figure}
 
-\subsubsection{P4 Deploy (DCR): AS-IS}
+\subsubsection{P4 Deploy: AS-IS}
 In FEMA's US\&R system today, a task force arrives at an assigned building, and its structures and
 hazmat specialists assess and mark the building before anyone enters \cite{fema_usr_fog}. Aftershocks are
 monitored on site: when the safety officer feels shaking or sees new damage, the team is called out with the
@@ -136,7 +136,7 @@ emergency evacuation signal. The structure is re-assessed, and work only restart
 is given. Detection therefore depends on people noticing the shaking, and with several buildings in work, warning
 every team relies on radio.
 
-\subsubsection{P4 Deploy (DCR): TO-BE}
+\subsubsection{P4 Deploy: TO-BE}
 Our first DCR draft of this process is shown in \cref{fig:p4draft} (\cref{app:models}).
 The TO-BE graph (\cref{fig:p4dcr}) is the version we implemented. Its main change is that the aftershock is no longer
 noticed on site: Siddhi matches each USGS quake against the buildings that have a team inside and executes
