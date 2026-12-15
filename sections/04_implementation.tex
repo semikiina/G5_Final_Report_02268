@@ -22,12 +22,10 @@ Camunda Tasklist.
 \Cref{fig:p2architecture} shows the two directions required by the project. From the process to the CEP,
 service tasks use Camunda's REST connector to send HTTP \act{POST} requests to the CEP side.
 New registrations are also sent back on the \act{IncidentRegistered} stream so that they can be counted.
-From the CEP to the process, the reply is not the HTTP response but a Camunda message, published through
-\act{POST /v2/messages/publication}. Camunda correlates it to the waiting instance by message name and
-correlation key, which for our catch events is \act{reportId}. Camunda buffers a message only for its
-time-to-live, so a reply that may arrive before the instance reaches the catch event needs a non-zero one.
-Camunda does not enforce a schema for message variables either, so the names, the correlation key and the numeric
-types are an agreement between the two sides, documented in \cref{tab:p2messages}.
+The bridge publishes zone and duplicate results to Camunda via
+\act{POST} \url{http://127.0.0.1:8080/v2/messages/publication}. Camunda matches each reply
+by message name and \act{reportId}. The bridge sets \act{timeToLive} to 120\,000\,ms
+so Camunda can buffer a reply for up to two minutes if the catch event is still being activated.
 
 \begin{figure}[H]
   \centering
@@ -57,8 +55,9 @@ types are an agreement between the two sides, documented in \cref{tab:p2messages
 \end{figure}
 
 \subsubsection{Example exchange}
-\Cref{tab:p2messages} traces report \act{R-001} using synthetic values. The report lies inside the zone and is
-not a duplicate, so it is registered as \act{INC-R-001}.
+\Cref{tab:p2messages} uses the synthetic \act{R-001} input to illustrate the current contract.
+The connectors append each path to \act{cepBaseUrl}. We used \url{http://127.0.0.1:8083}
+in the five-report test. The BPMN fallback is port 8081.
 
 \begin{table}[H]
 \centering\small
@@ -66,29 +65,32 @@ not a duplicate, so it is registered as \act{INC-R-001}.
 \toprule
 \textbf{Direction} & \textbf{Message / request} & \textbf{Content for R-001} \\
 \midrule
-Reporter $\rightarrow$ Camunda & incidentReportReceived &
+Reporter $\rightarrow$ Camunda & \act{incidentReportReceived} &
   \act{reportId}="R-001", \act{latitude}=35.7, \act{longitude}=-117.5, \act{time}="2026-11-24T10:00:00Z",
-  \act{description}="Cracked wall in building" \\
-Camunda $\rightarrow$ CEP & POST /zone & \act{reportId}, \act{latitude}, \act{longitude}, \act{time} \\
-CEP $\rightarrow$ Camunda & affectedZoneResult &
-  \act{earthquakeFound}=true, \act{epicenterLatitude}=35.77, \act{epicenterLongitude}=-117.60,
+  \act{description}="Cracked wall in building", \act{cepBaseUrl} as above \\
+Camunda $\rightarrow$ CEP & \act{POST /zone} & \act{reportId}, \act{latitude}, \act{longitude}, \act{time} \\
+CEP $\rightarrow$ Camunda & \act{affectedZoneResult} &
+  \act{earthquakeFound}=true, \act{locationInZone}=true,
+  \act{epicenterLatitude}=35.77, \act{epicenterLongitude}=-117.60,
   \act{zoneRadiusKm}=50 \\
-Camunda $\rightarrow$ CEP & POST /duplicates & as /zone, plus \act{description} \\
-CEP $\rightarrow$ Camunda & duplicateCheckResult & \act{duplicate}=false \\
+Camunda $\rightarrow$ CEP & \act{POST /duplicates} & Zone request plus \act{description} \\
+CEP $\rightarrow$ Camunda & \act{duplicateCheckResult} & \act{duplicate}=false \\
+Camunda $\rightarrow$ CEP & \act{POST /incidents/registered} & Duplicate request plus \act{incidentId}=INC-R-001 \\
 \bottomrule
 \end{tabularx}
-\caption{Message contract of the BPMN model and one exchange. The correlation key of all messages is R-001.}
+\caption{P2 registration path in version 2. The start and reply messages use R-001 as correlation key.}
 \label{tab:p2messages}
 \end{table}
-\todo{Bogdan: check the table against the bridge used in the end-to-end test (request paths, variables) and that
-it publishes messages with a non-zero time-to-live.}
+The original \act{R-001} test ran on version 1. Version 2 adds the final registration request.
+The bridge acknowledges it over HTTP. When Siddhi detects a cluster, \act{reportClusterDetected}
+starts a separate instance keyed by earthquake and area, carrying \act{quakeId}, \act{area}
+and \act{incidentCount}.
 
 \subsubsection{Limitations}
-The contract above returns the epicentre and radius so that the process can check the location with a FEEL
-script. That script compares latitude and longitude separately with \act{zoneRadiusKm}/111 degrees, which tests
-a rectangle rather than the distance to the epicentre (about 41\,km instead of 50\,km east--west at
-$35.7^\circ$). In the tested integration the distance is computed on the CEP side instead
-(\cref{sec:processing}).
+The bridge computes the distance to the epicentre. The FEEL script requires both
+\act{earthquakeFound} and \act{locationInZone} to be true. The circular zone simplifies the
+damage footprint. A merge records \act{merged}=true and \act{existingIncidentId} in Camunda.
+The prototype ends after coordinator review. The handoff to P3 is modelled only.
 
 \subsection{P4 Deploy: Siddhi CEP, Flask and dcrgraphs.net}
 \subsubsection{Process}
@@ -195,6 +197,6 @@ aftershock repeats the cycle. When the search is marked complete, Siddhi stops w
 
 
 \subsection{Screencast}
-\todo{One line on what the screencast (link on page 1) shows.}
-\todo{Missing for P2 Report: Siddhi Studio and Camunda !!.}
+The P2 recording follows five synthetic reports through the Siddhi queries and Camunda Operate.
+One is rejected, one is merged and three registrations trigger a single review in Tasklist.
 For P4 Deploy, the recording shows how to run the code (CEP agents and other services), an example of live earthquake recording, then runs a case from start to finish by triggering the DCR events and 'dummy' earthquake notifications, both via Postman.
