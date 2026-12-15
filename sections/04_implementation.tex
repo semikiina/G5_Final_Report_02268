@@ -50,7 +50,7 @@ so Camunda can buffer a reply for up to two minutes if the catch event is still 
       node[lbl, below] {messages:\\zone result, duplicate result, cluster} ([yshift=-5mm]cep.west);
   \end{tikzpicture}
   \end{adjustbox}
-  \caption{Bi-directional communication between Camunda and Siddhi for P2.}
+  \caption{P2 Report architecture. Bi-directional communication between Camunda and Siddhi.}
   \label{fig:p2architecture}
 \end{figure}
 
@@ -78,7 +78,7 @@ CEP $\rightarrow$ Camunda & \act{duplicateCheckResult} & \act{duplicate}=false \
 Camunda $\rightarrow$ CEP & \act{POST /incidents/registered} & Duplicate request plus \act{incidentId}=INC-R-001 \\
 \bottomrule
 \end{tabularx}
-\caption{P2 registration path in version 2. The start and reply messages use R-001 as correlation key.}
+\caption{P2 Report registration path in version 2. The start and reply messages use R-001 as correlation key.}
 \label{tab:p2messages}
 \end{table}
 The original \act{R-001} test ran on version 1. Version 2 adds the final registration request.
@@ -179,7 +179,7 @@ building that must be shored, out-of-order steps), and all pass.
       node[lbl, right] {steps people take} (deploy.south);
     \draw[->, dashed] (dcr.south) -- (graphs.north);
   \end{tikzpicture}}
-  \caption{Deploy DCR $\leftrightarrow$ Siddhi architecture.
+  \caption{P4 Deploy architecture, DCR $\leftrightarrow$ Siddhi.
     People and earthquakes drive one DCR process.}
   \label{fig:architecture}
 \end{figure}

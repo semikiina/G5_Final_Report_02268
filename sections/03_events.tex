@@ -22,7 +22,7 @@ Report generator & Synthetic reports and earthquake zones & P2 \\
 \label{tab:sources}
 \end{table}
 
-\subsubsection{USGS live feed (P4)}
+\subsubsection{P4 Deploy: USGS live feed}
 `P4-Aftershock' subscribes to the USGS Product Distribution Layer
 (PDL) over a WebSocket ({\urlstyle{same}\url{wss://earthquake.usgs.gov/pdl/east/products/notifications/subscribe}}).
 Instead of polling, we receive each update the moment USGS publishes it. For every earthquake this is
@@ -31,23 +31,23 @@ or other reports. The adapter keeps the connection alive with a ping every
 15\,s and reconnects automatically when USGS closes it (about every two hours) or when nothing has
 arrived for 8 minutes.
 
-\subsubsection{PDL adapter (P4)}
+\subsubsection{P4 Deploy: PDL adapter}
 `usgs\_pdl\_adapter.py' is small python script acting as a translation layer in front of the CEP, so that Siddhi receives one simple event format from every source (live, Postman) and contains only the event-processing logic.
 It converts each incoming message into one event with the fields `productType', `quakeId',
 `source', `status', `eventType', `mag', `lat', `lon',
 `depth', `eventTime' and `updateTime', converts text values to numbers and
 timestamps to milliseconds, and posts it to Siddhi over HTTP (:8280/quakes). No filtering is done here.
 
-\subsubsection{Postman and replay (P4)}
+\subsubsection{P4 Deploy: Postman and replay}
 For testing, we can use Postman to simulate earthquakes, in the same format to the same endpoint. The adapter records every raw USGS message and can replay the recording with
 `-{}-replay \textless{}file\textgreater{} -{}-now', which resets each earthquake's time to ``now'' so that recorded real ones count as happening after the team arrived.
 
-\subsubsection{Process events from DCR to CEP (P4)}
+\subsubsection{P4 Deploy: process events from DCR to CEP}
 The CEP also consumes events from the process
 itself: every step executed in DCR is forwarded by the Deploy service to Siddhi
 (:8280/dcr-events) with the case ID, the step and the building's coordinates.
 
-\subsubsection{Synthetic incident reports (P2)}
+\subsubsection{P2 Report: synthetic incident reports}
 A Python script publishes \act{incidentReportReceived} to Camunda. It repeats one report
 with different capitalisation and spacing and places another outside the zone.
 The bridge reads the earthquake and radius from a JSON file.
@@ -55,7 +55,7 @@ The bridge reads the earthquake and radius from a JSON file.
 \subsection{Event processing}
 \label{sec:processing}
 
-\subsubsection{P2: affected-zone filtering, duplicate detection and clustering}
+\subsubsection{P2 Report: affected-zone filtering, duplicate detection and clustering}
 We tested the rules in Siddhi Studio and then connected the Siddhi runtime to Camunda.
 Siddhi selects earthquakes from the preceding 24 hours. The bridge checks the haversine
 distance to each epicentre. Camunda rejects reports outside all candidate zones.
@@ -75,7 +75,7 @@ publishes \act{reportClusterDetected} to Camunda. In the five-report test, the s
 report of a blocked road left the count at one. Two more sites brought it to three and
 opened one \act{Review cluster and escalate area} task.
 
-\subsubsection{P4: aftershock near a rescue team (Siddhi CEP)}
+\subsubsection{P4 Deploy: aftershock near a rescue team (Siddhi CEP)}
 The agent is a single Siddhi app (\act{DeployDCR\_CEP}) running in WSO2 Streaming Integrator
 Tooling 4.3.0. It has two HTTP inputs (process events from the Deploy service, earthquakes from the adapter
 or Postman), one HTTP output to the Deploy service, and two tables: the active cases

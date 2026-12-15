@@ -5,7 +5,7 @@
 % Rule tables for P1-P3 (Pablo). Activity names match the models and event logs exactly.
 % Relations: condition, response (with deadline as ISO 8601 duration), exclude, milestone.
 
-\subsection{P1 -- Detect}
+\subsection{P1 Detect}
 \begin{table}[H]
 \centering\small
 \begin{tabularx}{\textwidth}{@{}lXll@{}}
@@ -23,16 +23,16 @@ R1.8 & \act{Create alert message} requires \act{Deliver alert via WEA, EAS and N
 R1.9 & \act{Earthquake recorded by sensors} requires \act{Publish to the web and send notifications} within 30\,min & response (PT30M) & \cite{usgs_pager} \\
 \bottomrule
 \end{tabularx}
-\caption{P1 compliance rules.}
+\caption{P1 Detect compliance rules.}
 \end{table}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.45\textwidth]{p1_compliance_dcr.pdf}
-  \caption{P1 compliance rules as a DCR graph.}
+  \caption{P1 Detect compliance rules as a DCR graph.}
 \end{figure}
 
-\subsection{P2 -- Report}
+\subsection{P2 Report}
 \begin{table}[H]
 \centering\small
 \begin{tabularx}{\textwidth}{@{}lXl@{}}
@@ -50,17 +50,17 @@ R2.8 & \act{Report rejected} excludes \act{Check for duplicates (CEP)}, \act{Reg
 R2.9 & \act{Report cluster detected} requires \act{Review cluster and escalate area} within 30\,min & response (PT30M) \\
 \bottomrule
 \end{tabularx}
-\caption{P2 compliance rules (derived from the P2 model). R2.8 excludes every downstream activity directly,
+\caption{P2 Report compliance rules (derived from the P2 model). R2.8 excludes every downstream activity directly,
 because in DCR a condition from an excluded activity is ignored.}
 \end{table}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{p2_compliance_dcr.pdf}
-  \caption{P2 compliance rules as a DCR graph.}
+  \caption{P2 Report compliance rules as a DCR graph.}
 \end{figure}
 
-\subsection{P3 -- Assess}
+\subsection{P3 Assess}
 \begin{table}[H]
 \centering\small
 \begin{tabularx}{\textwidth}{@{}lXll@{}}
@@ -78,14 +78,14 @@ R3.8 & \act{Request federal support} before \act{Send deployment request} & cond
 R3.9 & \act{Request field reconnaissance} requires \act{Submit recon report} within 2\,h & response (PT2H) & model \\
 \bottomrule
 \end{tabularx}
-\caption{P3 compliance rules. A rule ``confirm or override, not both'' was dropped: the P3 model deliberately
+\caption{P3 Assess compliance rules. A rule ``confirm or override, not both'' was dropped: the P3 model deliberately
 allows a new severity decision after \act{Area escalated}.}
 \end{table}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{p3_compliance_dcr.pdf}
-  \caption{P3 compliance rules as a DCR graph.}
+  \caption{P3 Assess compliance rules as a DCR graph.}
 \end{figure}
 
 \subsection{P1--P3 conformance results}
@@ -115,7 +115,7 @@ P3 -- time-stamped     & 17  & 10 & 5   & 2  & 7  & 2 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{P1--P3 results in processdoctor. In the time-stamped logs every correct trace conforms and every
+\caption{P1--P3 conformance results in processdoctor. In the time-stamped logs every correct trace conforms and every
 deliberate violation is caught, including all six deadline violations.}
 \label{tab:p13results}
 \end{table}
@@ -133,10 +133,10 @@ P3 & 2/2 & 7/6 & 9/7 & 8/8 & 9/9 & 1/1 & 9/9 & 5/5 & 7/7 & \textbf{57/37} \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Order violations per rule in the 20\% noise logs (violations\,/\,traces affected).}
+\caption{P1--P3 order violations per rule in the 20\% noise logs (violations\,/\,traces affected).}
 \end{table}
 
-\subsection{P4 -- Deploy}
+\subsection{P4 Deploy}
 \begin{table}[H]
 \centering\small
 \begin{tabularx}{\textwidth}{@{}lXl@{}}
@@ -150,10 +150,10 @@ R4 & No \act{Re-assess structure} while \act{Evacuate team} is pending & milesto
 R5 & \act{Demobilize team} only after \act{Mark search complete} & condition \\
 \bottomrule
 \end{tabularx}
-\caption{P4 compliance rules (FEMA US\&R Field Operations Guide).}
+\caption{P4 Deploy compliance rules (FEMA US\&R Field Operations Guide).}
 \end{table}
 
-\subsection{P5 -- Shelter}
+\subsection{P5 Shelter}
 \begin{table}[H]
 \centering\small
 \begin{tabularx}{\textwidth}{@{}lXl@{}}
@@ -167,10 +167,10 @@ R4 & \act{Strong aftershock} requires \act{Request re-inspection} & response \\
 R5 & \act{Close shelter} only after \act{Evacuation order lifted} & condition \\
 \bottomrule
 \end{tabularx}
-\caption{P5 compliance rules (FEMA P-785 Shelter Field Guide, ESF\,\#6).}
+\caption{P5 Shelter compliance rules (FEMA P-785 Shelter Field Guide, ESF\,\#6).}
 \end{table}
 
-\subsection{P6 -- Recover}
+\subsection{P6 Recover}
 \begin{table}[H]
 \centering\small
 \begin{tabularx}{\textwidth}{@{}lXl@{}}
@@ -184,5 +184,5 @@ R4 & \act{Appeal decision} only possible after \act{Inform applicant about ineli
 R5 & \act{Receive appeal} requires \act{Re-assess application for assistance} & response \\
 \bottomrule
 \end{tabularx}
-\caption{P6 compliance rules (FEMA Individual Assistance guidance).}
+\caption{P6 Recover compliance rules (FEMA Individual Assistance guidance).}
 \end{table}

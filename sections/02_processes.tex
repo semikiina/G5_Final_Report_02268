@@ -120,15 +120,14 @@ P4 Deploy & Hazards and search results recorded informally; entry right after th
 \end{table}
 % Heuristic names from Dumas et al., Fundamentals of BPM, ch. 8 \cite{dumas2018fundamentals}.
 
-\subsubsection{P2 Report (BPMN)}
-\paragraph{AS-IS}
+\subsubsection{P2 Report (BPMN): AS-IS}
 Today, incident reports from the public, dispatch centres and field teams reach the local or state
 EOC by phone, radio or e-mail, and watch-desk staff enter each one by hand in the incident log, typically
 WebEOC \cite{maine_webeoc}. Whether a report lies in the affected area, whether it repeats an incident already
 logged, and whether many reports point to the same area are all judged by people reading the log. In a large
 earthquake the volume of reports makes duplicates pile up and hotspots get noticed late \cite{veoci_duplicates}.
 
-\paragraph{TO-BE}
+\subsubsection{P2 Report (BPMN): TO-BE}
 In our redesign (\cref{fig:p2tobe}), every report enters Camunda as a message. The zone check and the
 duplicate check become automated tasks backed by the CEP: out-of-zone reports are rejected, duplicates are merged
 into the existing incident, and only new incidents are registered for assessment. The incident coordinator no longer
@@ -140,19 +139,20 @@ area is an input to the proposed P3 model. This applies the task automation and 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{p2_report_tobe.pdf}
-  \caption{TO-BE BPMN: Incident Reporting \& Registration (P2).}
+  \caption{P2 Report TO-BE BPMN model. Incident Reporting \& Registration.}
   \label{fig:p2tobe}
 \end{figure}
 
-\subsubsection{P4 Deploy (DCR)}
-\emph{AS-IS.} In FEMA's US\&R system today, a task force arrives at an assigned building, and its structures and
+\subsubsection{P4 Deploy (DCR): AS-IS}
+In FEMA's US\&R system today, a task force arrives at an assigned building, and its structures and
 hazmat specialists assess and mark the building before anyone enters \cite{fema_usr_fog}. Aftershocks are
 monitored on site: when the safety officer feels shaking or sees new damage, the team is called out with the
 emergency evacuation signal. The structure is re-assessed, and work only restarts when the resume-operations signal
 is given. Detection therefore depends on people noticing the shaking, and with several buildings in work, warning
 every team relies on radio.
 
-\emph{TO-BE.} Our first DCR draft of this process is shown in \cref{fig:p4draft} (\cref{app:models}).
+\subsubsection{P4 Deploy (DCR): TO-BE}
+Our first DCR draft of this process is shown in \cref{fig:p4draft} (\cref{app:models}).
 The TO-BE graph (\cref{fig:p4dcr}) is the version we implemented. Its main change is that the aftershock is no longer
 noticed on site: Siddhi matches each USGS quake against the buildings that have a team inside and executes
 \act{Aftershock}, which only the CEP may execute (\cref{sec:impl}). Running the draft and checking it against the
@@ -170,14 +170,14 @@ Building marking & No marking step. & \act{Mark structure hazards} is a conditio
 Victim rescue & Sub-process: it cannot be started through the DCR REST API, and its pending steps were ignored. & Nesting; \act{Hand over to EMS} is a milestone for \act{Mark search complete}. & Adjustment for execution \\
 \bottomrule
 \end{tabularx}
-\caption{P4 Deploy: changes from the first DCR draft to the implemented TO-BE model.}
+\caption{P4 Deploy changes from the first DCR draft to the implemented TO-BE model.}
 \label{tab:p4changes}
 \end{table}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{p4_deploy_dcr.png}
-  \caption{TO-BE DCR graph: Federal Resource Deployment \& US\&R (P4). Shaded activities are new compared with the first draft.}
+  \caption{P4 Deploy TO-BE DCR model. Shaded activities are new compared with the first draft.}
   \label{fig:p4dcr}
 \end{figure}
 
