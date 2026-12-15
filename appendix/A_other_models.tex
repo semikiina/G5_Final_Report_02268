@@ -110,19 +110,32 @@ verb-object labels for clarity.
 \end{figure}
 
 \subsection{P6 -- Damage Assessment \& Individual Assistance Claims (BPMN)}
-\Cref{fig:p6-recovery-bpmn} shows the BPMN model of the Recovery process. The process shows the steps taken by FEMA to provide assistance to disaster affected individuals. The process begin with the disaster declaration request, which after being declared by the President, enables FEMA to open the registration for Individual Assistance. When an applicant applies, their identity, insurance settlement and ownership of the destroyed property needs to be checked and verified. An optional on-site inspection can be scheduled, if deemed necessary by FEMA. After the decision is taken, the applicant is notified of the outcome. If the applicant is eligible, they are disbursed the deserved amount. Otherwise, the applicant can appeal the decision, for a maximum of 60 days after receiving the decision, to have his application reassessed.\newline
+\subsubsection{AS-IS}
+\Cref{fig:p6-recovery-bpmn-asis} shows the BPMN AS-IS model of the Recovery process. The process shows the steps taken by FEMA to provide assistance to disaster affected individuals. The process begin with the disaster declaration request, which after being declared by the President, enables FEMA to open the registration for Individual Assistance. When an applicant applies, their identity, insurance settlement and ownership of the destroyed property needs to be checked and verified. An on-site inspection can be scheduled, if deemed necessary by FEMA. After the decision is taken, the applicant is notified of the outcome. If the applicant is eligible, they are disbursed the deserved amount. Otherwise, the applicant can appeal the decision, for a maximum of 60 days after receiving the decision, to have his application reassessed.\newline
 \Cref{fig:p6-recovery-dcr} shows the old DCR model of the Recovery process, added for the comparison in \cref{sec:p6comparison}.
 \begin{figure}[H]
     \centering
-    \includegraphics[width=1\linewidth]{figures/06_Recovery_BPMN.png}
-    \caption{P6 Recovery BPMN model}
-    \label{fig:p6-recovery-bpmn}
+    \includegraphics[width=1\linewidth]{figures/06_Recovery_BPMN_ASIS.png}
+    \caption{P6 Recovery BPMN AS-IS model}
+    \label{fig:p6-recovery-bpmn-asis}
 \end{figure}
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.5\linewidth]{figures/06_Recovery_DCR.png}
     \caption{P6 Recovery DCR model}
     \label{fig:p6-recovery-dcr}
+\end{figure}
+
+\subsubsection{TO-BE}
+\Cref{fig:p6-recovery-bpmn-tobe} shows the BPMN TO-BE model of the Recovery process. Several heuristic process redesigns were used, for improving the existing process. The main change is the separation of the disaster declaration and Individual Assistance application processes. Using the \textbf{Case types} heuristic, this was done in the hopes of faster processing times and cost saving.
+The \textbf{Knock-out} heuristic was used to improve the business process execution cost. Combined with the \textbf{Activity automation} heuristic, the process now automatically checks for incomplete applications first and informs the applicant before having to go through any other inconsequential verifications.
+The process also verifies the identity and basic eligibility before going forward with the other verifications.
+Lastly, the \textbf{Activity composition} heuristic was used in the on-site inspection and the appeal reassessment parts, as some of the tasks could be combined without affecting the process.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{figures/06_Recovery_BPMN_TOBE.png}
+    \caption{P6 Recovery BPMN TO-BE model}
+    \label{fig:p6-recovery-bpmn-tobe}
 \end{figure}
 
 \subsection{P4 -- Deploy: first DCR draft}
