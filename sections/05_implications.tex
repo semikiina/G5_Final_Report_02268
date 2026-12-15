@@ -1,6 +1,6 @@
 \section{Practical implications and limitations}
 \label{sec:implications}
-\textbf{Implications:} The prototypes show how parts of the response can react to events instead of waiting for
+\subsection{Implications} The prototypes show how parts of the response can react to events instead of waiting for
 people to relay them. In P2, duplicate reports are merged and clusters are escalated before a coordinator sees them;
 in P4, an aftershock near a team on site makes evacuation and re-assessment pending within seconds, and the DCR
 graph blocks re-entry until the structure has been re-assessed. Because every step is recorded in the process
@@ -9,7 +9,7 @@ FEMA today: GAO found that the agency cut its workforce in 2025 and 2026 without
 long-standing staff shortages that make response and recovery difficult \cite{gao_fema_workforce}. Automating
 routine checks and routing leaves the remaining staff more time for decisions that need judgement.
 
-\textbf{Limitations:} The models are based on public FEMA and USGS documents and were not validated with
+\subsection{Limitations} The models are based on public FEMA and USGS documents and were not validated with
 practitioners, and roles are simplified (e.g.\ one task force per building, one shelter). The event logs are
 generated with random noise rather than taken from real executions, so the conformance results show how well the
 rules separate deviant traces, not how FEMA performs. The CEP thresholds (magnitude $\geq 3.0$ within 50\,km) were
