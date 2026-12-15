@@ -13,7 +13,7 @@ routine checks and routing leaves the remaining staff more time for decisions th
 practitioners, and roles are simplified (e.g.\ one task force per building, one shelter). The event logs are
 generated with random noise rather than taken from real executions, so the conformance results show how well the
 rules separate deviant traces, not how FEMA performs. The CEP thresholds (magnitude $\geq 3.0$ within 50\,km) were
-chosen by the team. Only P2 and P4 are implemented, and the handoffs between processes are modelled, not executed.
+chosen by the team, and P2 treats the affected zone as a simple circle around the epicentre. Only P2 and P4 are implemented, and the handoffs between processes are modelled, not executed.
 Early warning also has a physical limit: close to the epicentre, ShakeAlert cannot warn before strong shaking
 starts (a ``blind zone'' of about 25\,km) \cite{usgs_blindzone}, so P1 cannot replace on-the-ground reports in P2.
 Finally, the automation depends on data feeds and connectivity, which may themselves fail during the disaster.

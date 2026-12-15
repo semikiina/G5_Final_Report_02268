@@ -1,9 +1,9 @@
-\section{Events}
-\label{sec:events}
-% Target length: ~2 pages
-
-\subsection{Event sources}
-\label{sec:sources}
+\section{Events, implementation and their interaction}
+\label{sec:events}\label{sec:impl}
+Two processes were implemented, each with its own event sources and CEP agent: P2 Report (Camunda and Siddhi Studio)
+and P4 Deploy (dcrgraphs.net and Siddhi). \Cref{tab:sources} lists the event sources and \cref{tab:inout} the
+events each process takes in and sends out. The rest of the section follows each implemented process from its
+event sources and CEP rules to the process engine and back.
 
 \begin{table}[H]
 \centering\small
@@ -22,40 +22,33 @@ Report generator & Synthetic reports and earthquake zones & P2 \\
 \label{tab:sources}
 \end{table}
 
-\subsubsection{P4 Deploy: USGS live feed}
-`P4-Aftershock' subscribes to the USGS Product Distribution Layer
-(PDL) over a WebSocket ({\urlstyle{same}\url{wss://earthquake.usgs.gov/pdl/east/products/notifications/subscribe}}).
-Instead of polling, we receive each update the moment USGS publishes it. For every earthquake this is
-first the origin (where, when and how strong), followed by extras such as station readings
-or other reports. The adapter keeps the connection alive with a ping every
-15\,s and reconnects automatically when USGS closes it (about every two hours) or when nothing has
-arrived for 8 minutes.
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+\textbf{Process} & \textbf{In} & \textbf{Out} \\
+\midrule
+P1 Detect  & Earthquake recorded $\rightarrow$ CEP: significant quake & Alert issued \\
+P2 Report  & Incident report; duplicate check (CEP) & Incident registered $\rightarrow$ CEP; area escalated $\rightarrow$ Assess \\
+P3 Assess  & Severity proposed; incident registered; area escalated & Severity confirmed; deployment request $\rightarrow$ Deploy \\
+P4 Deploy  & Aftershock; building instability & Team entered building $\rightarrow$ CEP watches it \\
+P5 Shelter & Impact assessment; strong aftershock & Evacuation order $\rightarrow$ public; shelter population $\rightarrow$ EOC; displaced households $\rightarrow$ Recover  \\
+P6 Recover & Disaster declaration & Assistance disbursed; appeal decision \\
+\bottomrule
+\end{tabularx}
+\caption{Incoming and outgoing events per process.}
+\label{tab:inout}
+\end{table}
 
-\subsubsection{P4 Deploy: PDL adapter}
-`usgs\_pdl\_adapter.py' is small python script acting as a translation layer in front of the CEP, so that Siddhi receives one simple event format from every source (live, Postman) and contains only the event-processing logic.
-It converts each incoming message into one event with the fields `productType', `quakeId',
-`source', `status', `eventType', `mag', `lat', `lon',
-`depth', `eventTime' and `updateTime', converts text values to numbers and
-timestamps to milliseconds, and posts it to Siddhi over HTTP (:8280/quakes). No filtering is done here.
-
-\subsubsection{P4 Deploy: Postman and replay}
-For testing, we can use Postman to simulate earthquakes, in the same format to the same endpoint. The adapter records every raw USGS message and can replay the recording with
-`-{}-replay \textless{}file\textgreater{} -{}-now', which resets each earthquake's time to ``now'' so that recorded real ones count as happening after the team arrived.
-
-\subsubsection{P4 Deploy: process events from DCR to CEP}
-The CEP also consumes events from the process
-itself: every step executed in DCR is forwarded by the Deploy service to Siddhi
-(:8280/dcr-events) with the case ID, the step and the building's coordinates.
-
-\subsubsection{P2 Report: synthetic incident reports}
+\subsection{P2 Report: Siddhi Studio and Camunda}
+\label{sec:impl-p2}
+\subsubsection{Event sources}
 A Python script publishes \act{incidentReportReceived} to Camunda. It repeats one report
 with different capitalisation and spacing and places another outside the zone.
 The bridge reads the earthquake and radius from a JSON file.
 
-\subsection{Event processing}
+\subsubsection{Event processing}
 \label{sec:processing}
-
-\subsubsection{P2 Report: affected-zone filtering, duplicate detection and clustering}
 We tested the rules in Siddhi Studio and then connected the Siddhi runtime to Camunda.
 Siddhi selects earthquakes from the preceding 24 hours. The bridge checks the haversine
 distance to each epicentre. Camunda rejects reports outside all candidate zones.
@@ -74,7 +67,97 @@ publishes \act{reportClusterDetected} to Camunda. In the five-report test, the s
 report of a blocked road left the count at one. Two more sites brought it to three and
 opened one \act{Review cluster and escalate area} task.
 
-\subsubsection{P4 Deploy: aftershock near a rescue team (Siddhi CEP)}
+\subsubsection{Process and communication}
+P2 is executed in Camunda~8, which holds the state of each report and decides what happens next; the CEP side
+answers the questions that depend on other events. \Cref{fig:p2tobe} shows the model. A message start event
+(\act{incidentReportReceived}) creates one instance per report with the variables \act{reportId}, \act{latitude},
+\act{longitude}, \act{time} and \act{description}. A REST connector asks for the affected zone and the instance
+waits at a message catch event for the answer. An exclusive gateway, whose FEEL condition requires both
+\act{earthquakeFound} and \act{locationInZone}, rejects reports outside the zone. For the others a second request
+and catch event check for duplicates, after which the report is registered as a new incident
+(\act{INC-}\act{reportId}) or merged with an existing one (recording \act{merged} and \act{existingIncidentId}).
+When the CEP detects a cluster, a coordinator receives the task \act{Review cluster and escalate area} in
+Camunda Tasklist.
+
+\Cref{fig:p2architecture} shows the two directions required by the project. From the process to the CEP,
+service tasks use Camunda's REST connector to send HTTP \act{POST} requests; new registrations are also sent on the
+\act{IncidentRegistered} stream so that they can be counted. From the CEP to the process, the bridge publishes zone,
+duplicate and cluster results via \act{POST} \url{http://127.0.0.1:8080/v2/messages/publication}. Camunda matches
+each reply by message name and \act{reportId}; a \act{timeToLive} of 120\,000\,ms lets it buffer a reply while the
+catch event is still being activated.
+
+\begin{figure}[H]
+  \centering
+  \begin{adjustbox}{max width=\linewidth}
+  \begin{tikzpicture}[
+    x=1cm, y=1cm, >=latex, font=\fontsize{8}{9.5}\selectfont,
+    box/.style={draw, fill=white, align=center, inner sep=3pt,
+                minimum width=3.4cm, minimum height=2.2cm},
+    lbl/.style={font=\fontsize{7}{8}\selectfont, align=center, inner sep=2pt}
+  ]
+    \node[box, minimum width=2.6cm] (reporter) at (0,0)
+      {\textbf{Incident reports}\\(simulated)};
+    \node[box] (camunda) at (5.2,0)
+      {\textbf{Camunda 8 (PAIS)}\\[4pt]one instance per report\\gateways, registration,\\coordinator task};
+    \node[box, fill=black!10] (cep) at (13.4,0)
+      {\textbf{CEP (Siddhi + bridge)}\\[4pt]affected zone\\duplicate check\\report clusters};
+
+    \draw[->] (reporter) -- node[lbl, above] {start\\message} (camunda);
+    \draw[->] ([yshift=5mm]camunda.east) --
+      node[lbl, above] {REST requests:\\zone, duplicates, registrations} ([yshift=5mm]cep.west);
+    \draw[<-, very thick] ([yshift=-5mm]camunda.east) --
+      node[lbl, below] {messages:\\zone result, duplicate result, cluster} ([yshift=-5mm]cep.west);
+  \end{tikzpicture}
+  \end{adjustbox}
+  \caption{P2 Report architecture. Bi-directional communication between Camunda and Siddhi.}
+  \label{fig:p2architecture}
+\end{figure}
+
+\subsubsection{Example run}
+\Cref{tab:p2messages} follows the synthetic report \act{R-001}. The connectors append each path to
+\act{cepBaseUrl} (\url{http://127.0.0.1:8083} in the five-report test).
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+\textbf{Direction} & \textbf{Message / request} & \textbf{Content for R-001} \\
+\midrule
+Reporter $\rightarrow$ Camunda & \act{incidentReportReceived} &
+  \act{reportId}="R-001", \act{latitude}=35.7, \act{longitude}=-117.5, \act{time}="2026-11-24T10:00:00Z",
+  \act{description}="Cracked wall in building", \act{cepBaseUrl} as above \\
+Camunda $\rightarrow$ CEP & \act{POST /zone} & \act{reportId}, \act{latitude}, \act{longitude}, \act{time} \\
+CEP $\rightarrow$ Camunda & \act{affectedZoneResult} &
+  \act{earthquakeFound}=true, \act{locationInZone}=true,
+  \act{epicenterLatitude}=35.77, \act{epicenterLongitude}=-117.60,
+  \act{zoneRadiusKm}=50 \\
+Camunda $\rightarrow$ CEP & \act{POST /duplicates} & Zone request plus \act{description} \\
+CEP $\rightarrow$ Camunda & \act{duplicateCheckResult} & \act{duplicate}=false \\
+Camunda $\rightarrow$ CEP & \act{POST /incidents/registered} & Duplicate request plus \act{incidentId}=INC-R-001 \\
+\bottomrule
+\end{tabularx}
+\caption{P2 Report registration path in version 2. The start and reply messages use R-001 as correlation key.}
+\label{tab:p2messages}
+\end{table}
+When Siddhi detects a cluster, \act{reportClusterDetected} starts a separate instance keyed by earthquake and area,
+carrying \act{quakeId}, \act{area} and \act{incidentCount}.
+
+\subsection{P4 Deploy: Siddhi CEP, Flask and dcrgraphs.net}
+\label{sec:impl-p4}
+\subsubsection{Event sources}
+The adapter \act{usgs\_pdl\_adapter.py} subscribes to the USGS Product Distribution Layer (PDL) over a WebSocket
+({\urlstyle{same}\url{wss://earthquake.usgs.gov/pdl/east/products/notifications/subscribe}}), so each update arrives
+the moment USGS publishes it: first the origin (where, when and how strong), then extras such as station readings.
+It keeps the connection alive with a ping every 15\,s and reconnects when USGS closes it (about every two hours) or
+nothing has arrived for 8 minutes. The adapter is a translation layer only: it converts each message into one event
+(\act{quakeId}, \act{status}, \act{mag}, \act{lat}, \act{lon}, \act{depth}, \act{eventTime}, \act{updateTime} and a
+few more), with numbers and millisecond timestamps, and posts it to Siddhi (\act{:8280/quakes}) without filtering.
+For testing, Postman sends synthetic earthquakes in the same format to the same endpoint, and the adapter can replay
+a recording with \act{-{}-replay \textless{}file\textgreater{} -{}-now}, which moves each quake to ``now'' so that it counts as happening after
+the team arrived. The second source is the process itself: every step executed in DCR is forwarded to Siddhi
+(\act{:8280/dcr-events}) with the case ID, the step and the building's coordinates.
+
+\subsubsection{Event processing}
 The agent is a single Siddhi app (\act{DeployDCR\_CEP}) running in WSO2 Streaming Integrator
 Tooling 4.3.0. It has two HTTP inputs (process events from the Deploy service, earthquakes from the adapter
 or Postman), one HTTP output to the Deploy service, and two tables: the active cases
@@ -99,22 +182,105 @@ The types of agents used, in processing order:
         once per case even though USGS re-sends revised versions of the same event.
 \end{itemize}
 
+\subsubsection{Process and communication}
+The DCR model runs on dcrgraphs.net and is driven through the DCR Active Repository REST API. Each deployment is
+one case (a DCR simulation). The Deploy service, a Python Flask service, is the only way into DCR. Responders report
+their steps to it (from Postman in our setup, \act{POST /cases/\{id\}/events/\{step\}}), and it executes them in
+DCR. When DCR refuses a step that is not enabled yet, the service returns HTTP~409 with DCR's reason, so the model's
+rules are enforced at run time.
 
-\subsubsection{Events in and out per process}
-\begin{table}[H]
-\centering\small
-\begin{tabularx}{\textwidth}{@{}lXX@{}}
-\toprule
-\textbf{Process} & \textbf{In} & \textbf{Out} \\
-\midrule
-P1 Detect  & Earthquake recorded $\rightarrow$ CEP: significant quake & Alert issued \\
-P2 Report  & Incident report; duplicate check (CEP) & Incident registered $\rightarrow$ CEP; area escalated $\rightarrow$ Assess \\
-P3 Assess  & Severity proposed; incident registered; area escalated & Severity confirmed; deployment request $\rightarrow$ Deploy \\
-P4 Deploy  & Aftershock; building instability & Team entered building $\rightarrow$ CEP watches it \\
-P5 Shelter & Impact assessment; strong aftershock & Evacuation order $\rightarrow$ public; shelter population $\rightarrow$ EOC; displaced households $\rightarrow$ Recover  \\
-P6 Recover & Disaster declaration & Assistance disbursed; appeal decision \\
-\bottomrule
-\end{tabularx}
-\caption{Incoming and outgoing events per process (as in the final presentation).}
-\label{tab:inout}
-\end{table}
+The two directions required by the project are: process $\rightarrow$ CEP, where after every executed step the
+service forwards the step to Siddhi with the building's coordinates, so Siddhi knows which buildings to watch; and
+CEP $\rightarrow$ process, where Siddhi's alert arrives on \act{POST /from\_siddhi/aftershock} and the service
+executes \act{Aftershock} in the case. \act{Aftershock} carries the CEP role in the model, so a responder who tries
+to execute it is refused.
+
+Connecting the model to the API exposed two modelling problems, which were fixed in the graph. A
+sub-process cannot be started through the API, and its pending steps did not count, so \act{Victim
+rescue} became a nesting. And because DCR ignores conditions from excluded events, blocking steps by
+excluding them let \act{Search for victims} run without anyone inside after an aftershock. These
+excludes were replaced by milestones. A script (\act{model\_check.py}) runs five scenarios against
+the live graph (normal rescue, two aftershocks while inside, an aftershock before entry, an unsafe
+building that must be shored, out-of-order steps), and all pass.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tikzpicture}[
+    x=1cm, y=1cm, >=latex, font=\fontsize{8}{9.5}\selectfont,
+    box/.style={draw, fill=white, align=center, inner sep=3pt,
+                minimum width=3cm, minimum height=1.1cm},
+    source/.style={box, text width=4.3cm},
+    core/.style={box, fill=black!10, minimum width=3.2cm, minimum height=2.3cm},
+    group/.style={draw=black!50},
+    title/.style={anchor=south west, inner sep=2pt, text=black!70},
+    lbl/.style={font=\fontsize{7}{8}\selectfont, align=center, inner sep=2pt}
+  ]
+    % Group frames
+    \draw[group] (-1.1,-4.3) rectangle (3.9,1.35);
+    \node[title] at (-1.1,1.35) {Earthquake sources};
+    \draw[group] (4.9,-1.7) rectangle (14.4,1.45);
+    \node[title, anchor=south] at (9.65,-1.7) {Our code: CEP agent + microservice};
+    \draw[group] (15.8,-1.7) rectangle (19.0,1.45);
+    \node[title] at (15.8,1.45) {Process engine (PAIS)};
+
+    % Earthquake sources
+    \node[source] (usgs) at (1.4,0.5)
+      {\textbf{USGS earthquake feed}\\real quakes, pushed live};
+    \node[source] (pdl) at (1.4,-1.4)
+      {\textbf{PDL adapter}\\translates USGS messages};
+    \node[source] (tests) at (1.4,-3.4)
+      {\textbf{Postman quake tests}\\fake quakes on demand};
+
+    % Our code
+    \node[core] (siddhi) at (6.9,0)
+      {\textbf{Siddhi (CEP)}\\[4pt]knows which teams are on site\\
+       spots earthquakes close to them\\raises one alarm per earthquake};
+    \node[core] (deploy) at (12.4,0)
+      {\textbf{Deploy service (Flask)}\\[4pt]communicates with DCR\\
+       remembers building locations\\tells Siddhi every step};
+
+    % Process engine and users
+    \node[box, minimum width=2.6cm, minimum height=2.3cm] (dcr) at (17.4,0)
+      {\textbf{DCR Active}\\\textbf{Repository}\\[4pt]decides what\\may happen next};
+    \node[box, minimum width=3.2cm] (resp) at (12.4,-3.4)
+      {\textbf{Responders}\\FEMA, task force,\\specialists (via Postman)};
+    \node[box, minimum width=2.6cm] (graphs) at (17.4,-3.4)
+      {\textbf{dcrgraphs.net}};
+
+    % Connections
+    \draw[->] (usgs) -- (pdl);
+    \draw[->] (pdl.east) -- (4.3,-1.4) |- ([yshift=-4mm]siddhi.west);
+    \node[lbl, anchor=north] at (4.5,-1.75) {earthquakes};
+    \draw[->, dashed] (tests.east) -| node[lbl, pos=0.25, above] {earthquakes}
+      (siddhi.south);
+    \draw[->] (deploy.north) -- ++(0,0.8) -|
+      node[lbl, pos=0.25, above] {what happened in DCR} (siddhi.north);
+    \draw[->, very thick] (siddhi.east) --
+      node[lbl, above] {\textbf{Aftershock}\\\textbf{alert}} (deploy.west);
+    \draw[<->] (deploy.east) --
+      node[lbl, above] {steps \&\\state} (dcr.west);
+    \draw[->] (resp.north) --
+      node[lbl, right] {steps people take} (deploy.south);
+    \draw[->, dashed] (dcr.south) -- (graphs.north);
+  \end{tikzpicture}}
+  \caption{P4 Deploy architecture, DCR $\leftrightarrow$ Siddhi.
+    People and earthquakes drive one DCR process.}
+  \label{fig:architecture}
+\end{figure}
+
+\subsubsection{Example run}
+FEMA operations creates a case and assigns a building with its coordinates. When the task force
+leader reports \act{Arrive on site}, DCR accepts the step and the Deploy service tells Siddhi that this
+building now has a team on site. Shortly after, USGS publishes a nearby quake of sufficient magnitude;
+the PDL adapter forwards it, and Siddhi matches it to the case and raises one \act{Aftershock} alert.
+The Deploy service executes \act{Aftershock} in dcrgraphs.net. \act{Evacuate team}, \act{Re-assess
+structure} and \act{Enter structure} become pending. Entry is blocked until the team has evacuated and
+the structure has been re-assessed, and \act{Search for victims} is blocked until the team has
+re-entered. Later revisions of the same quake from USGS do not trigger a second alert, but a new
+aftershock repeats the cycle. When the search is marked complete, Siddhi stops watching the building.
+
+\subsection{Screencast}
+The P2 recording follows five synthetic reports through the Siddhi queries and Camunda Operate.
+One is rejected, one is merged and three registrations trigger a single review in Tasklist.
+For P4 Deploy, the recording shows how to run the code (CEP agents and other services), an example of live earthquake recording, then runs a case from start to finish by triggering the DCR events and ``dummy'' earthquake notifications, both via Postman.
