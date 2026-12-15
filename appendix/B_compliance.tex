@@ -12,7 +12,7 @@
 \toprule
 \textbf{Rule} & \textbf{Constraint} & \textbf{DCR relation} & \textbf{Source} \\
 \midrule
-R1.1 & \act{Earthquake recorded by sensors} requires \act{Publish ShakeAlert message to alert servers} within 20\,s & response (PT20S) & \cite{usgs_ridgecrest,usgs_ofr2021} \\
+R1.1 & \act{Earthquake recorded by sensors} requires \act{Publish ShakeAlert message to alert servers} within 20\,s & response (PT20S) & \cite{usgs_ofr2021} \\
 R1.2 & \act{No alert published} excludes \act{Publish ShakeAlert message to alert servers} & exclude & model \\
 R1.3 & \act{Automatically determine location and magnitude} requires \act{Analysts check the result} & response & \cite{usgs_pager} \\
 R1.4 & No \act{Publish to the web and send notifications} while \act{Analysts check the result} is pending & milestone & \cite{usgs_pager} \\
@@ -153,6 +153,13 @@ R5 & \act{Demobilize team} only after, and always after, \act{Mark search comple
 \caption{P4 Deploy compliance rules (FEMA US\&R Field Operations Guide).}
 \end{table}
 
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\textwidth]{p4_compliance_dcr.pdf}
+  \caption{P4 Deploy compliance rules as a DCR graph.}
+  \label{fig:p4compliance}
+\end{figure}
+
 \subsection{P5 Shelter}
 \begin{table}[H]
 \centering\small
@@ -170,6 +177,13 @@ R5 & \act{Close shelter} only after \act{Evacuation order lifted} & condition \\
 \caption{P5 Shelter compliance rules (FEMA P-785 Shelter Field Guide, ESF\,\#6).}
 \end{table}
 
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\textwidth]{p5_compliance_dcr.pdf}
+  \caption{P5 Shelter compliance rules as a DCR graph.}
+  \label{fig:p5compliance}
+\end{figure}
+
 \subsection{P6 Recover}
 \begin{table}[H]
 \centering\small
@@ -184,9 +198,16 @@ R4 & \act{Receive appeal} only after \act{Inform applicant about decision} & con
 R5 & \act{Receive appeal} requires \act{Reassess application} & response \\
 \bottomrule
 \end{tabularx}
-\caption{P6 compliance rules (FEMA Individual Assistance guidance), matched to the current BPMN model.
+\caption{P6 Recover compliance rules (FEMA Individual Assistance guidance), matched to the current BPMN model.
 \act{Conduct on-site inspection} starts excluded, so R2 applies only once an inspection is scheduled.}
 \end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\textwidth]{p6_compliance_dcr.pdf}
+  \caption{P6 Recover compliance rules as a DCR graph. The dashed activity starts excluded.}
+  \label{fig:p6compliance}
+\end{figure}
 
 \subsection{P4--P6 conformance results}
 \begin{table}[H]

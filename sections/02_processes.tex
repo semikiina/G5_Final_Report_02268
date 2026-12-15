@@ -62,7 +62,7 @@ a decision in a structured workflow and interrupting ongoing work when a safety 
 We used BPMN for processes with a predictable sequence and alternatives that can be expressed
 as gateways \cite{dumas2018fundamentals}. We used DCR where evidence or external events can arrive
 during the case and several activity orders are valid. Conditions and responses express the
-prerequisites and obligations that must hold across those orders \cite{hildebrandt2010dcr}.
+prerequisites and obligations that must hold across those orders.
 
 \begin{table}[H]
 \centering\small
@@ -126,7 +126,7 @@ Today, incident reports from the public, dispatch centres and field teams reach 
 EOC by phone, radio or e-mail, and watch-desk staff enter each one by hand in the incident log, typically
 WebEOC \cite{maine_webeoc}. Whether a report lies in the affected area, whether it repeats an incident already
 logged, and whether many reports point to the same area are all judged by people reading the log. In a large
-earthquake the volume of reports makes duplicates pile up and hotspots get noticed late \cite{veoci_duplicates}.
+earthquake the volume of reports makes duplicates pile up and hotspots get noticed late.
 
 \subsubsection{P2 Report (BPMN): TO-BE}
 In our redesign (\cref{fig:p2tobe}), every report enters Camunda as a message. The zone check and the
@@ -146,7 +146,7 @@ area is an input to the proposed P3 model. This applies the task automation and 
 
 \subsubsection{P4 Deploy (DCR): AS-IS}
 In FEMA's US\&R system today, a task force arrives at an assigned building, and its structures and
-hazmat specialists assess and mark the building before anyone enters \cite{fema_usr}. Aftershocks are
+hazmat specialists assess and mark the building before anyone enters \cite{fema_usr_fog}. Aftershocks are
 monitored on site: when the safety officer feels shaking or sees new damage, the team is called out with the
 emergency evacuation signal. The structure is re-assessed, and work only restarts when the resume-operations signal
 is given. Detection therefore depends on people noticing the shaking, and with several buildings in work, warning

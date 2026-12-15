@@ -68,8 +68,7 @@ first test, \act{R-001} registered, \act{R-002} matched \act{INC-R-001} four min
 and \act{R-003} fell outside the zone.
 
 Only new registrations reach \act{IncidentRegistered}. Siddhi groups them by earthquake
-and area and counts distinct incident IDs in a ten-minute event-time window
-\cite{siddhi51query}. At three, it emits \act{ReportCluster} and records the pair in
+and area and counts distinct incident IDs in a ten-minute event-time window. At three, it emits \act{ReportCluster} and records the pair in
 memory to suppress further alerts for that area and earthquake during the run. The bridge
 publishes \act{reportClusterDetected} to Camunda. In the five-report test, the second
 report of a blocked road left the count at one. Two more sites brought it to three and

@@ -10,7 +10,7 @@
 ShakeAlert processes the sensor data with three algorithms and publishes a message to licensed delivery partners
 if it meets the publication thresholds \cite{shakealert_algorithms}. In parallel, the National Earthquake
 Information Center determines the location and magnitude and PAGER estimates the impact
-\cite{usgs_neic,usgs_pager_bg}, after which an alerting authority decides whether to warn the public through the
+\cite{usgs_pager}, after which an alerting authority decides whether to warn the public through the
 Integrated Public Alert \& Warning System \cite{fema_ipaws}. The handover to the alerting authority, its internal
 steps and the lack of a human approval step in ShakeAlert are our own assumptions.
 
@@ -83,7 +83,7 @@ the time available for the decision. The proposed change has been modelled only.
 The figure below shows the Shelter process AS-IS. It models how the Emergency Operations Center and the shelter staff work together after an earthquake.
 Starting from the impact assessment, the EOC decides between sheltering in place and evacuation, then opens shelters and arranges transport in parallel. The shelter registers and houses each arriving household, handling overflow, aftershock re-inspections and daily reporting until the evacuation order is lifted and the shelter closes.
 
-The model follows ESF~\#6~\cite{fema_esf6}, the Shelter Field Guide~\cite{fema_p785} and FEMA's evacuation planning guide~\cite{fema_evac_sip}.
+The model follows ESF~\#6~\cite{fema_esf6} and the Shelter Field Guide~\cite{fema_p785}, together with FEMA's evacuation planning guide.
 
 \begin{figure}[H]
     \centering
