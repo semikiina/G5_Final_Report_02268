@@ -18,29 +18,29 @@ where evidence or external events can arrive at any time and several orders of t
   \label{fig:landscape}
 \end{figure}
 
-\textbf{P1 Detect (BPMN).} ShakeAlert and the USGS turn sensor data into a location, magnitude and impact estimate,
+\textbf{P1 Detect (BPMN, \cref{app:p1-detect}).} ShakeAlert and the USGS turn sensor data into a location, magnitude and impact estimate,
 and an alerting authority decides whether to warn the public through IPAWS. It is an automated pipeline with a fixed
 order whose only variation, alert or not, is a single gateway, so BPMN fits.
 
-\textbf{P2 Report (BPMN).} Damage reports from the public, dispatch centres and field teams are checked against the
+\textbf{P2 Report (BPMN, \cref{sec:reengineering}).} Damage reports from the public, dispatch centres and field teams are checked against the
 affected zone and for duplicates, then registered or merged, and clusters are escalated to a coordinator. The intake
 has a fixed order and is driven by the system, so it is modelled in BPMN and executed in Camunda.
 
-\textbf{P3 Assess (DCR, knowledge-intensive).} After an escalation, the assessment lead reviews sensor data and
+\textbf{P3 Assess (DCR, knowledge-intensive, \cref{app:p3-assess}).} After an escalation, the assessment lead reviews sensor data and
 incident reports, may request a field report, and confirms or overrides the proposed severity. The lead chooses the
 order of the review, and only constraints must hold (a pending field report blocks the decision, an override must be
 justified), which DCR expresses without fixing an order.
 
-\textbf{P4 Deploy (DCR).} A US\&R task force is assigned a building, assesses and marks it, searches for and rescues
+\textbf{P4 Deploy (DCR, \cref{sec:reengineering}).} A US\&R task force is assigned a building, assesses and marks it, searches for and rescues
 victims, and is demobilised. The checks may happen in either order and an aftershock can interrupt at any point, any
 number of times; in BPMN this would need boundary events and loops everywhere, so we used DCR.
 
-\textbf{P5 Shelter (BPMN).} The EOC chooses between evacuation and sheltering in place, opens shelters and arranges
+\textbf{P5 Shelter (BPMN, \cref{app:p5-shelter}).} The EOC chooses between evacuation and sheltering in place, opens shelters and arranges
 transport, and shelter staff register, screen and house households until the evacuation order is lifted. ESF\,\#6 and
 the Shelter Field Guide prescribe a procedural flow whose variations (medical referral, overflow, aftershock check)
 are explicit decisions, so BPMN fits.
 
-\textbf{P6 Recover (BPMN).}\label{sec:p6comparison} After a major disaster declaration, FEMA opens Individual
+\textbf{P6 Recover (BPMN, \cref{app:p6-recover}).}\label{sec:p6comparison} After a major disaster declaration, FEMA opens Individual
 Assistance registration, verifies identity, insurance and ownership, may inspect the home, decides eligibility and
 disburses assistance, with a 60-day appeal. We first modelled P6 in DCR (\cref{fig:p6-recovery-dcr}), but almost
 every step depends on the one before, so the graph became a chain of conditions blocking each other, and it still
@@ -197,18 +197,13 @@ P6 Recover  & 79 & 29 & 37\% \\
 \label{tab:conformance}
 \end{table}
 
-For P1--P3, the 0\% logs break no rule, so the models respect their own rules, and no trace that follows the model
-was ever flagged. Coverage is below 100\% by design: the rules check only what is compliance-critical, so noise in
-other steps makes a trace deviant without breaking a rule. P2 has the highest coverage because its rules follow
-almost the whole intake flow; P1 is lowest because its rules target only a few critical points (ShakeAlert within
-20\,s, analyst review before PAGER is published, IPAWS authentication before delivery). The most frequent violations
-were a skipped analyst review (P1), an incident registered or merged without a duplicate check (P2), and a severity
-published while an override was still unjustified, or federal support requested before publication (P3). Deadlines cannot be checked on the generated logs, which
-carry no timestamps; on the time-stamped logs all deadline violations were caught (\cref{tab:p13results}).
-For P4--P6 the 0\% logs also break no rule, and no trace accepted by the model was flagged. Coverage is lower
-(35--38\%) because these traces are longer (11--23 events) and each rule constrains only two or three activities.
-The most frequent violations were marking structure hazards before both checks or entering before the marking (P4),
-no re-inspection after a strong aftershock (P5), and an eligibility decision before identity verification (P6).
-P4's R4 was never broken, as an aftershock occurs in only 18 traces. The P6 rules were updated to the current BPMN
-model: they use its activity names, and the inspection rule applies only when an inspection is scheduled
-(\cref{tab:p46results}).
+For all six processes the 0\% logs break no rule, so the models respect their own rules, and no trace that the
+model accepts was flagged. Coverage is below 100\% by design: the rules check only compliance-critical points, so noise
+in other steps makes a trace deviant without breaking a rule. It is highest for P2 (83\%), whose rules follow almost
+the whole intake flow, and lowest for P4--P6 (35--38\%), whose traces are longer (11--23 events) and whose five rules
+each constrain only two or three activities. The most frequent violations were a skipped analyst review (P1), an
+incident registered or merged without a duplicate check (P2), a severity published while an override was still
+unjustified (P3), structure hazards marked before both checks or entry before the marking (P4), no re-inspection after
+a strong aftershock (P5) and an eligibility decision before identity verification (P6). Deadlines, which only the
+P1--P3 rules contain, cannot be checked on the generated logs, which carry no timestamps; on hand-crafted, time-stamped
+logs every deadline violation was caught. Per-rule results are in \cref{app:conformance}.

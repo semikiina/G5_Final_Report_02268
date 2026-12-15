@@ -2,7 +2,7 @@
 \label{app:models}
 % Models not shown in full in the main text, in process order.
 
-\subsection{P1 Detect: Seismic Event Detection \& Rapid Notification (BPMN)}
+\subsection{P1 Detect}
 \label{app:p1-detect}
 
 \subsubsection{AS-IS}
@@ -38,7 +38,7 @@ and the threshold can be tuned without changing the model.
 \end{figure}
 
 \clearpage
-\subsection{P3 Assess: Situation \& Severity Assessment (DCR)}
+\subsection{P3 Assess}
 \label{app:p3-assess}
 
 \subsubsection{AS-IS}
@@ -76,7 +76,8 @@ decision window. The lead still confirms or overrides severity and must justify 
 before publication. The two-hour deadline for requested field reports can also exceed
 the time available for the decision. The proposed change has been modelled only.
 
-\subsection{P4 Deploy: Federal Resource Deployment \& US\&R (DCR)}
+\subsection{P4 Deploy}
+\label{app:p4-deploy}
 \Cref{fig:p4draft} shows the first DCR draft of P4, before the changes listed in \cref{tab:p4changes}.
 Blocking after an aftershock relies on excluding and re-including \act{Enter structure}, and Victim rescue is a
 sub-process.
@@ -88,7 +89,7 @@ sub-process.
   \label{fig:p4draft}
 \end{figure}
 
-\subsection{P5 Shelter: Evacuation, Shelter \& Victim Support (BPMN)}
+\subsection{P5 Shelter}
 \label{app:p5-shelter}
 
 \subsubsection{AS-IS}
@@ -122,7 +123,8 @@ verb-object labels for clarity.
     \label{fig:p5-tobe}
 \end{figure}
 
-\subsection{P6 Recover: Damage Assessment \& Individual Assistance Claims (BPMN)}
+\subsection{P6 Recover}
+\label{app:p6-recover}
 \subsubsection{AS-IS}
 \Cref{fig:p6-recovery-bpmn-asis} shows the BPMN AS-IS model of the Recovery process. The process shows the steps taken by FEMA to provide assistance to disaster affected individuals. The process begin with the disaster declaration request, which after being declared by the President, enables FEMA to open the registration for Individual Assistance. When an applicant applies, their identity, insurance settlement and ownership of the destroyed property needs to be checked and verified. An on-site inspection can be scheduled, if deemed necessary by FEMA. After the decision is taken, the applicant is notified of the outcome. If the applicant is eligible, they are disbursed the deserved amount. Otherwise, the applicant can appeal the decision, for a maximum of 60 days after receiving the decision, to have his application reassessed.\newline
 \Cref{fig:p6-recovery-dcr} shows the old DCR model of the Recovery process, added for the comparison in \cref{sec:p6comparison}.
