@@ -1,7 +1,7 @@
 \section{Events, implementation and their interaction}
 \label{sec:events}\label{sec:impl}
-Two processes were implemented, each with its own event sources and CEP agent: P2 Report (Camunda and Siddhi Studio)
-and P4 Deploy (dcrgraphs.net and Siddhi). \Cref{tab:sources} lists the event sources and \cref{tab:inout} the
+Two processes were implemented, each in a process-aware information system (PAIS) connected to its own complex
+event processing (CEP) agent: P2 Report (Camunda and Siddhi) and P4 Deploy (dcrgraphs.net and Siddhi). \Cref{tab:sources} lists the event sources and \cref{tab:inout} the
 events each process takes in and sends out. Both tables describe the whole landscape; only P2 and P4 are implemented, and in our setup the
 reports and test earthquakes are simulated with a script and Postman. The rest of the section follows each
 implemented process from its event sources and CEP rules to the process engine and back.
@@ -45,7 +45,7 @@ P6 Recover & Disaster declaration & Assistance disbursed; appeal decision \\
 \label{tab:inout}
 \end{table}
 
-\subsection{P2 Report: Siddhi Studio and Camunda}
+\subsection{P2 Report: Camunda and Siddhi}
 \label{sec:impl-p2}
 In our setup a Python script stands in for the people sending reports: it publishes \act{incidentReportReceived}
 to Camunda, repeating one report with different capitalisation and spacing and placing another outside the zone.
@@ -145,7 +145,7 @@ Camunda $\rightarrow$ CEP & \act{POST /incidents/registered} & Duplicate request
 When Siddhi detects a cluster, \act{reportClusterDetected} starts a separate instance keyed by earthquake and area,
 carrying \act{quakeId}, \act{area} and \act{incidentCount}.
 
-\subsection{P4 Deploy: Siddhi CEP, Flask and dcrgraphs.net}
+\subsection{P4 Deploy: DCR and Siddhi}
 \label{sec:impl-p4}
 P4 receives earthquakes live: the adapter \act{usgs\_pdl\_adapter.py} subscribes to the USGS Product Distribution
 Layer over a WebSocket, so each update arrives the moment USGS publishes it, and reconnects when the connection drops.
@@ -157,8 +157,8 @@ process itself: every step executed in DCR is forwarded to Siddhi (\act{:8280/dc
 and the building's coordinates.
 
 \subsubsection{Event processing}
-The agent is a single Siddhi app (\act{DeployDCR\_CEP}) running in WSO2 Streaming Integrator
-Tooling 4.3.0. It has two HTTP inputs (process events from the Deploy service, earthquakes from the adapter
+The agent is a single Siddhi app (\act{DeployDCR\_CEP}) running in Siddhi Studio (WSO2 Streaming Integrator
+Tooling 4.3.0). It has two HTTP inputs (process events from the Deploy service, earthquakes from the adapter
 or Postman), one HTTP output to the Deploy service, and two tables: the active cases
 (buildings with a team on site) and the alerts already sent. The agent remembers which buildings
 have a team on site. For each incoming earthquake it checks: is it close enough, strong enough, and after

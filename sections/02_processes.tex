@@ -19,7 +19,7 @@ where evidence or external events can arrive at any time and several orders of t
 \end{figure}
 
 \textbf{P1 Detect (BPMN, \cref{app:p1-detect}).} ShakeAlert and the USGS turn sensor data into a location, magnitude and impact estimate,
-and an alerting authority decides whether to warn the public through IPAWS. It is an automated pipeline with a fixed
+and an alerting authority decides whether to warn the public through the Integrated Public Alert and Warning System (IPAWS). It is an automated pipeline with a fixed
 order whose only variation, alert or not, is a single gateway, so BPMN fits.
 
 \textbf{P2 Report (BPMN, \cref{sec:reengineering}, \cref{app:p2-report}).} Damage reports from the public, dispatch centres and field teams are checked against the
@@ -57,6 +57,7 @@ exclusive gateway and the appeal as a loop with a 60-day timer.
 \toprule
 \textbf{Stakeholder} & \textbf{Role in the processes} \\
 \midrule
+Alerting authority & Decides whether to warn the public and issues the alert through IPAWS (P1) \\
 FEMA Operations / EOC & Activates task forces, coordinates mass care, demobilises resources \\
 Incident coordinator & Reviews report clusters and escalates areas (P2) \\
 Assessment lead, state liaison & The lead confirms or overrides proposed severity and consults the liaison when required (P3) \\
@@ -73,7 +74,7 @@ USGS, OpenFEMA & External event and data sources \\
 
 \subsection{Selection of the implemented processes}
 \label{sec:selection}
-We selected \textbf{P2 Incident Reporting} and \textbf{P4 Deployment \& US\&R} for implementation.
+We selected \textbf{P2 Report} and \textbf{P4 Deploy} for implementation.
 Both exercise event-driven behaviour in a scenario small enough to test within the course. P2 uses
 BPMN to route reports using zone and duplicate results, then starts a coordinator review when Siddhi
 detects a cluster. P4 uses DCR to constrain field work as conditions change, for example when an
@@ -93,7 +94,7 @@ of P1, P3, P5 and P6 and the P2 AS-IS model are in \cref{app:models}; the two im
 \toprule
 \textbf{Process} & \textbf{AS-IS} & \textbf{TO-BE} & \textbf{Heuristics} \\
 \midrule
-P1 Detect & Every alert is delivered on WEA, EAS and NOAA Weather Radio in one step & EAS and NOAA Weather Radio in parallel for every alert; WEA only for high severity & Triage, parallelism \\
+P1 Detect & Every alert is delivered on Wireless Emergency Alerts (WEA), the Emergency Alert System (EAS) and NOAA Weather Radio in one step & EAS and NOAA Weather Radio in parallel for every alert; WEA only for high severity & Triage, parallelism \\
 P2 Report & Staff check each report by hand for location and duplicates & CEP checks zone and duplicates; only report clusters reach the coordinator & Automation, triage \\
 P3 Assess & After an escalation the lead finds the relevant reports by hand & The system compiles an area brief of distinct incidents before the review & Task automation \\
 P4 Deploy & Aftershocks noticed on site; re-entry decided ad hoc; marking informal & CEP aftershock alert forces evacuate, re-assess, resume; marking steps required & Integral technology, exception handling, control addition \\
@@ -117,7 +118,7 @@ In our redesign (\cref{fig:p2tobe}), every report enters Camunda as a message. T
 duplicate check become automated tasks backed by the CEP: out-of-zone reports are rejected, duplicates are merged
 into the existing incident, and only new incidents are registered for assessment. The incident coordinator no longer
 reads every report. They are involved only when the CEP detects a report cluster (three distinct registrations for
-the same earthquake and area within 10 minutes), which starts \act{Review cluster and escalate area}; the escalated
+the same earthquake and area within ten minutes), which starts \act{Review cluster and escalate area}; the escalated
 area is an input to the proposed P3 model. This applies the task automation and triage heuristics
 \cite{dumas2018fundamentals}: routine checks are done by the system, and only the cases that need judgement reach a person.
 
